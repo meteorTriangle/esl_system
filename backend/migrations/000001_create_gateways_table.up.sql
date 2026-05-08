@@ -1,0 +1,8 @@
+CREATE TABLE IF NOT EXISTS gateways (
+    id VARCHAR(36) PRIMARY KEY,
+    ip_address VARCHAR(45) NOT NULL UNIQUE,
+    name VARCHAR(255) NOT NULL,
+    status VARCHAR(50) NOT NULL DEFAULT 'offline',
+    last_seen_at TIMESTAMP NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);

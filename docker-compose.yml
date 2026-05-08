@@ -1,0 +1,67 @@
+version: '3.8'
+
+services:
+  # 1. 前端介面 (React + Nginx)
+  frontend:
+    build: 
+      context: ./frontend
+      network: host
+    container_name: esl_frontend
+    restart: always
+    ports:
+      - "80:80"          # 您可以在主機用 http://localhost 看到管理介面
+    depends_on:
+      - backend            # 確保後端先啟動
+
+  # 2. 後端 API (Go)
+  backend:
+    build: 
+      context: ./backend
+      network: host
+    container_name: esl_backend
+    restart: always
+    ports:
+      - "8086:8086"        # 開放給 React (瀏覽器) 以及主機的 Gateway 呼叫
+    depends_on:
+      - database
+    environment:
+      - DB_HOST=database   # Go 程式中連接資料庫的 Host 請讀取這個環境變數
+      - DB_USER=root
+      - DB_PASS=secret123
+    extra_hosts:
+      - "host.docker.internal:host-gateway" # 讓 Go 可以呼叫主機上的藍芽 Gateway
+
+  # 2. 後端 API-v2 (Go)
+  # backend_v2:
+  #   build: 
+  #     context: ./backend_v2
+  #     network: host
+  #   container_name: esl_backend_v2
+  #   restart: always
+  #   ports:
+  #     - "8087:8087"        # 開放給 React (瀏覽器) 以及主機的 Gateway 呼叫
+  #   depends_on:
+  #     - database
+  #   environment:
+  #     - DB_HOST=database   # Go 程式中連接資料庫的 Host 請讀取這個環境變數
+  #     - DB_USER=root
+  #     - DB_PASS=secret123
+  #   extra_hosts:
+  #     - "host.docker.internal:host-gateway" # 讓 Go 可以呼叫主機上的藍芽 Gateway
+  #   volumes:
+  #     - ./backend_v2/data:/data # 將後端v2的資料夾掛載到容器內的/data，儲存日誌、字型、佈局配置、韌體檔案、ESL型號資料等
+
+  # 3. 資料庫
+  database:
+    image: mysql:8.0
+    container_name: esl_database
+    restart: always
+    environment:
+      - MYSQL_ROOT_PASSWORD=secret123
+      - MYSQL_DATABASE=esl_db
+      - MYSQL_DATABASE=esl_db_v2
+    volumes:
+      - esl_db_data:/var/lib/mysql
+
+volumes:
+  esl_db_data:

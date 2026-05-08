@@ -1,0 +1,27 @@
+# 系統與環境變數
+.env
+.DS_Store
+
+# 編輯器暫存檔
+.vscode/
+.idea/
+
+# 前端 (React / Node)
+frontend/node_modules/
+frontend/build/
+frontend/dist/
+
+# 後端 (Go)
+backend/fonts/
+
+backend_v2/data/
+backend_v2/*.png
+
+
+# Gateway 驅動 (視您使用的語言而定)
+gateway-driver/*.log
+
+# 資料庫 (如果在開發時有把 volume 映射到本地資料夾)
+db_data/
+
+example/
