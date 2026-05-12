@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 520" font-family="'Segoe UI', Arial, sans-serif">
+  <defs>
+    <filter id="shadow" x="-2%" y="-2%" width="104%" height="104%">
+      <feDropShadow dx="1" dy="1" stdDeviation="2" flood-opacity="0.08"/>
+    </filter>
+  </defs>
+
+  <!-- Title -->
+  <text x="440" y="30" text-anchor="middle" font-size="16" font-weight="700" fill="#1e293b">TAS-ESL 系統功能架構圖</text>
+
+  <!-- Top 3 pillars -->
+  <rect x="40" y="50" width="240" height="60" rx="8" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="160" y="77" text-anchor="middle" font-size="13" font-weight="700" fill="#1d4ed8">🖥️ 前端 UI (React SPA)</text>
+  <text x="160" y="97" text-anchor="middle" font-size="10" fill="#475569">視覺化管理介面 + 版面編輯器</text>
+
+  <rect x="320" y="50" width="240" height="60" rx="8" fill="#ede9fe" stroke="#8b5cf6" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="440" y="77" text-anchor="middle" font-size="13" font-weight="700" fill="#6d28d9">⚙️ 後端 API (Go/Gin)</text>
+  <text x="440" y="97" text-anchor="middle" font-size="10" fill="#475569">REST API + WS + SSE</text>
+
+  <rect x="600" y="50" width="240" height="60" rx="8" fill="#dcfce7" stroke="#22c55e" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="720" y="77" text-anchor="middle" font-size="13" font-weight="700" fill="#15803d">📡 閘道器驅動 (Go)</text>
+  <text x="720" y="97" text-anchor="middle" font-size="10" fill="#475569">USB Serial + BLE 5.4 PaWR</text>
+
+  <!-- Connecting lines -->
+  <line x1="280" y1="80" x2="320" y2="80" stroke="#94a3b8" stroke-width="1.5"/>
+  <line x1="560" y1="80" x2="600" y2="80" stroke="#94a3b8" stroke-width="1.5"/>
+  <line x1="440" y1="110" x2="440" y2="140" stroke="#94a3b8" stroke-width="1.5"/>
+
+  <!-- Module grid background -->
+  <rect x="40" y="140" width="800" height="360" rx="10" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="440" y="165" text-anchor="middle" font-size="13" font-weight="700" fill="#334155">功能模組</text>
+
+  <!-- Row 1: Core modules -->
+  <!-- Product -->
+  <rect x="60" y="185" width="230" height="100" rx="8" fill="#fff" stroke="#3b82f6" stroke-width="1.5" filter="url(#shadow)"/>
+  <rect x="60" y="185" width="230" height="28" rx="8" fill="#3b82f6"/>
+  <rect x="60" y="200" width="230" height="13" fill="#3b82f6"/>
+  <text x="175" y="203" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">📦 商品管理</text>
+  <text x="75" y="234" font-size="10" fill="#475569">• 商品 CRUD (SKU/名稱/價格/條碼)</text>
+  <text x="75" y="250" font-size="10" fill="#475569">• 價格連動自動刷新標籤</text>
+  <text x="75" y="266" font-size="10" fill="#475569">• 庫存狀態管理</text>
+  <text x="75" y="282" font-size="10" fill="#ef4444" font-weight="600">P0 ✅</text>
+
+  <!-- Tag -->
+  <rect x="320" y="185" width="230" height="100" rx="8" fill="#fff" stroke="#8b5cf6" stroke-width="1.5" filter="url(#shadow)"/>
+  <rect x="320" y="185" width="230" height="28" rx="8" fill="#8b5cf6"/>
+  <rect x="320" y="200" width="230" height="13" fill="#8b5cf6"/>
+  <text x="435" y="203" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">🏷️ 標籤管理</text>
+  <text x="335" y="234" font-size="10" fill="#475569">• 標籤 CRUD (MAC/綁定/型號)</text>
+  <text x="335" y="250" font-size="10" fill="#475569">• 手動刷新 RefreshTag</text>
+  <text x="335" y="266" font-size="10" fill="#475569">• 同步狀態 / 電量監控</text>
+  <text x="335" y="282" font-size="10" fill="#ef4444" font-weight="600">P0 ✅</text>
+
+  <!-- Gateway -->
+  <rect x="580" y="185" width="230" height="100" rx="8" fill="#fff" stroke="#22c55e" stroke-width="1.5" filter="url(#shadow)"/>
+  <rect x="580" y="185" width="230" height="28" rx="8" fill="#22c55e"/>
+  <rect x="580" y="200" width="230" height="13" fill="#22c55e"/>
+  <text x="695" y="203" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">📡 閘道器管理</text>
+  <text x="595" y="234" font-size="10" fill="#475569">• 閘道器 CRUD (UUID/IP/名稱)</text>
+  <text x="595" y="250" font-size="10" fill="#475569">• SSE 即時狀態推播</text>
+  <text x="595" y="266" font-size="10" fill="#475569">• WebSocket 連線管理</text>
+  <text x="595" y="282" font-size="10" fill="#ef4444" font-weight="600">P0 ✅</text>
+
+  <!-- Row 2 -->
+  <!-- Layout -->
+  <rect x="60" y="305" width="230" height="100" rx="8" fill="#fff" stroke="#f59e0b" stroke-width="1.5" filter="url(#shadow)"/>
+  <rect x="60" y="305" width="230" height="28" rx="8" fill="#f59e0b"/>
+  <rect x="60" y="320" width="230" height="13" fill="#f59e0b"/>
+  <text x="175" y="323" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">🎨 版面設計</text>
+  <text x="75" y="354" font-size="10" fill="#475569">• Layout CRUD (JSON 配置)</text>
+  <text x="75" y="370" font-size="10" fill="#475569">• 拖拉式視覺化編輯器</text>
+  <text x="75" y="386" font-size="10" fill="#475569">• 文字/圖片/條碼元素</text>
+  <text x="75" y="402" font-size="10" fill="#f59e0b" font-weight="600">P1 🔄</text>
+
+  <!-- Render Engine -->
+  <rect x="320" y="305" width="230" height="100" rx="8" fill="#fff" stroke="#ef4444" stroke-width="1.5" filter="url(#shadow)"/>
+  <rect x="320" y="305" width="230" height="28" rx="8" fill="#ef4444"/>
+  <rect x="320" y="320" width="230" height="13" fill="#ef4444"/>
+  <text x="435" y="323" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">🖼️ 渲染引擎</text>
+  <text x="335" y="354" font-size="10" fill="#475569">• Layout JSON → RGBA Canvas</text>
+  <text x="335" y="370" font-size="10" fill="#475569">• 中文字體渲染 (freetype)</text>
+  <text x="335" y="386" font-size="10" fill="#475569">• ESL 編碼 (1-bit/2-bit)</text>
+  <text x="335" y="402" font-size="10" fill="#ef4444" font-weight="600">P0 🔄</text>
+
+  <!-- Font + ESL Model + Discount -->
+  <rect x="580" y="305" width="230" height="100" rx="8" fill="#fff" stroke="#64748b" stroke-width="1.5" filter="url(#shadow)"/>
+  <rect x="580" y="305" width="230" height="28" rx="8" fill="#64748b"/>
+  <rect x="580" y="320" width="230" height="13" fill="#64748b"/>
+  <text x="695" y="323" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">🔧 輔助模組</text>
+  <text x="595" y="354" font-size="10" fill="#475569">• 🔤 字體管理 (上傳/刪除)</text>
+  <text x="595" y="370" font-size="10" fill="#475569">• 📐 ESL 型號管理 (14 型號)</text>
+  <text x="595" y="386" font-size="10" fill="#475569">• 💰 折扣模式 / 📋 操作日誌</text>
+  <text x="595" y="402" font-size="10" fill="#64748b" font-weight="600">P1~P2 🔲</text>
+
+  <!-- Bottom bar -->
+  <rect x="60" y="420" width="750" height="30" rx="6" fill="#fef3c7" stroke="#f59e0b" stroke-width="1"/>
+  <text x="435" y="440" text-anchor="middle" font-size="10" font-weight="600" fill="#92400e">🔗 二進位協定通訊: [0xAA][0x55][MAC 6B][CMD 1B][Len 2B][Payload NB][CRC16 2B]  │  Ping → Meta → Chunks × N → Refresh → Disconnect</text>
+
+  <!-- Legend -->
+  <text x="60" y="480" font-size="9" fill="#64748b">圖例:  </text>
+  <rect x="96" y="471" width="10" height="10" rx="2" fill="#22c55e"/>
+  <text x="112" y="480" font-size="9" fill="#64748b">P0 已完成</text>
+  <rect x="180" y="471" width="10" height="10" rx="2" fill="#f59e0b"/>
+  <text x="196" y="480" font-size="9" fill="#64748b">重構中</text>
+  <rect x="248" y="471" width="10" height="10" rx="2" fill="#94a3b8"/>
+  <text x="264" y="480" font-size="9" fill="#64748b">待開發</text>
+  <text x="330" y="480" font-size="9" fill="#64748b">│ MVP: 2026 Q4 │ GA: 2027 Q2</text>
+</svg>

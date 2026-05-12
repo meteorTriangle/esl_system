@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 320" font-family="'Segoe UI', Arial, sans-serif">
+  <defs>
+    <filter id="shadow" x="-2%" y="-2%" width="104%" height="104%">
+      <feDropShadow dx="1" dy="1" stdDeviation="2" flood-opacity="0.08"/>
+    </filter>
+    <marker id="arrow" markerWidth="8" markerHeight="6" refX="4" refY="3" orient="auto">
+      <polygon points="0,0 8,3 0,6" fill="#94a3b8"/>
+    </marker>
+  </defs>
+
+  <text x="260" y="25" text-anchor="middle" font-size="14" font-weight="700" fill="#1e293b">後端分層架構 (Clean Architecture)</text>
+
+  <!-- Handler -->
+  <rect x="30" y="45" width="460" height="55" rx="8" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="50" y="70" font-size="13" font-weight="700" fill="#1d4ed8">Handler Layer</text>
+  <text x="50" y="88" font-size="10" fill="#475569">HTTP 請求處理 │ 參數驗證 │ 回應序列化 │ Middleware (CORS / Logger / Error)</text>
+
+  <!-- Arrow -->
+  <line x1="260" y1="100" x2="260" y2="115" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="280" y="112" font-size="8" fill="#94a3b8">依賴注入</text>
+
+  <!-- Service -->
+  <rect x="30" y="118" width="460" height="55" rx="8" fill="#ede9fe" stroke="#8b5cf6" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="50" y="143" font-size="13" font-weight="700" fill="#6d28d9">Service Layer</text>
+  <text x="50" y="161" font-size="10" fill="#475569">業務邏輯 │ 跨模組協調 │ 事件觸發 (價格連動/標籤刷新) │ 渲染引擎</text>
+
+  <!-- Arrow -->
+  <line x1="260" y1="173" x2="260" y2="188" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="280" y="185" font-size="8" fill="#94a3b8">Interface</text>
+
+  <!-- Repository -->
+  <rect x="30" y="191" width="220" height="55" rx="8" fill="#dcfce7" stroke="#22c55e" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="50" y="216" font-size="13" font-weight="700" fill="#15803d">MySQL Repo</text>
+  <text x="50" y="234" font-size="10" fill="#475569">Gateway│Tag│Product│Discount</text>
+
+  <rect x="270" y="191" width="220" height="55" rx="8" fill="#fefce8" stroke="#eab308" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="290" y="216" font-size="13" font-weight="700" fill="#a16207">File Repo</text>
+  <text x="290" y="234" font-size="10" fill="#475569">Layout│Font│ESL Model│Firmware</text>
+
+  <!-- Arrow -->
+  <line x1="140" y1="246" x2="140" y2="264" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="380" y1="246" x2="380" y2="264" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- Model -->
+  <rect x="30" y="267" width="460" height="45" rx="8" fill="#fdf2f8" stroke="#ec4899" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="50" y="290" font-size="13" font-weight="700" fill="#be185d">Model Layer</text>
+  <text x="50" y="304" font-size="10" fill="#475569">Entity (DB Models) │ DTO (Request/Response) │ Enum (Status/ColorMode) │ Layout Elements</text>
+</svg>

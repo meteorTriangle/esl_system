@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 280" font-family="'Segoe UI', Arial, sans-serif">
+  <defs>
+    <filter id="shadow" x="-2%" y="-2%" width="104%" height="104%">
+      <feDropShadow dx="1" dy="1" stdDeviation="2" flood-opacity="0.08"/>
+    </filter>
+    <marker id="arrow" markerWidth="8" markerHeight="6" refX="4" refY="3" orient="auto">
+      <polygon points="0,0 8,3 0,6" fill="#64748b"/>
+    </marker>
+  </defs>
+
+  <text x="390" y="25" text-anchor="middle" font-size="14" font-weight="700" fill="#1e293b">閘道器 BLE PaWR 通訊週期 (10 秒)</text>
+
+  <!-- Timeline bar -->
+  <rect x="40" y="65" width="700" height="8" rx="4" fill="#e2e8f0"/>
+
+  <!-- Phase A -->
+  <rect x="40" y="55" width="175" height="28" rx="6" fill="#3b82f6" filter="url(#shadow)"/>
+  <text x="128" y="74" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">A: Task Scheduling</text>
+  <text x="128" y="110" text-anchor="middle" font-size="10" fill="#475569">閘道器任務調度</text>
+  <text x="128" y="126" text-anchor="middle" font-size="10" fill="#475569">決定更新標籤清單</text>
+  <text x="128" y="142" text-anchor="middle" font-size="10" fill="#475569">分配回傳時間 offset</text>
+  <rect x="45" y="160" width="165" height="22" rx="4" fill="#dbeafe" stroke="#3b82f6" stroke-width="1"/>
+  <text x="128" y="175" text-anchor="middle" font-size="10" font-weight="600" fill="#1d4ed8">⏱️ 2.5 秒</text>
+
+  <!-- Phase B -->
+  <rect x="215" y="55" width="350" height="28" rx="6" fill="#8b5cf6" filter="url(#shadow)"/>
+  <text x="390" y="74" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">B: Image Transmission</text>
+  <text x="390" y="110" text-anchor="middle" font-size="10" fill="#475569">圖片分包傳輸給 BLE 模組</text>
+  <text x="390" y="126" text-anchor="middle" font-size="10" fill="#475569">CMD: 0x10 (Meta) → 0x12 (Chunk) × N → 0x14 (Refresh)</text>
+  <text x="390" y="142" text-anchor="middle" font-size="10" fill="#475569">單次更新含重傳最多 30 秒完成</text>
+  <rect x="220" y="160" width="340" height="22" rx="4" fill="#ede9fe" stroke="#8b5cf6" stroke-width="1"/>
+  <text x="390" y="175" text-anchor="middle" font-size="10" font-weight="600" fill="#6d28d9">⏱️ 5.0 秒</text>
+
+  <!-- Phase C -->
+  <rect x="565" y="55" width="175" height="28" rx="6" fill="#22c55e" filter="url(#shadow)"/>
+  <text x="653" y="74" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">C: Status Reporting</text>
+  <text x="653" y="110" text-anchor="middle" font-size="10" fill="#475569">標籤回報更新狀態</text>
+  <text x="653" y="126" text-anchor="middle" font-size="10" fill="#475569">成功 / 失敗 / 電量</text>
+  <text x="653" y="142" text-anchor="middle" font-size="10" fill="#475569">每 6~12 週期回報一次</text>
+  <rect x="570" y="160" width="165" height="22" rx="4" fill="#dcfce7" stroke="#22c55e" stroke-width="1"/>
+  <text x="653" y="175" text-anchor="middle" font-size="10" font-weight="600" fill="#15803d">⏱️ 2.5 秒</text>
+
+  <!-- Repeat arrow -->
+  <path d="M740,73 Q760,73 760,120 Q760,220 400,220 Q40,220 40,180 Q40,100 40,73" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5,3" marker-end="url(#arrow)"/>
+  <text x="400" y="240" text-anchor="middle" font-size="10" font-weight="600" fill="#64748b">🔄 每 10 秒重複一個完整週期</text>
+
+  <!-- Time formula -->
+  <rect x="100" y="255" width="580" height="22" rx="4" fill="#fefce8" stroke="#eab308" stroke-width="1"/>
+  <text x="390" y="270" text-anchor="middle" font-size="9" fill="#92400e">回報時間公式: T_report = N + a × 10 + c　(N=週期起始時間戳, a=第幾次週期, c=該標籤的 offset)</text>
+</svg>

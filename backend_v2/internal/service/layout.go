@@ -1,42 +1,25 @@
 package service
 
 import (
-	// "image"
-	// "image/draw"
-	// "image/png"
 	"esl_backend/internal/models"
-	// "esl_backend/internal/service/layout"
+	"esl_backend/internal/repository"
 )
 
+// LayoutService 管理 Layout JSON 檔案的 CRUD 操作
 type LayoutService struct {
-	layouts models.Layout
-	layoutsData interface{}
+	repo repository.LayoutFileRepository
 }
 
-func CreateLayoutService(layouts models.Layout, data interface{}) *LayoutService {
-	return &LayoutService{
-		layouts: layouts,
-		layoutsData: data,
-	}
+func NewLayoutService(repo repository.LayoutFileRepository) *LayoutService {
+	return &LayoutService{repo: repo}
 }
 
-// func (s *LayoutService) RenderLayout() ([]byte, error) {
-// 	// create a blank canvas
-// 	canvas := image.NewRGBA(image.Rect(0, 0, s.layouts.Width, s.layouts.Height))
-// 	// iterate through layout elements and draw them on the canvas
-// 	for _, element := range s.layouts.LayoutConfig {
-// 		switch element.GetType() {
-// 		case "text":
-// 			// draw text element
-// 			textElement := element.(models.LayoutTextElement)
-// 			drawText(canvas, textElement, s.layoutsData)
-// 		case "image":
-// 			// draw image element
-// 			imageElement := element.(models.LayoutImageElement)
-// 			// drawImage(canvas, imageElement, s.layoutsData)
-// 		}
-// 	}
-// 	// convert canvas to byte array and return
+func (s *LayoutService) GetAll() ([]models.Layout, error)          { return s.repo.GetAll() }
+func (s *LayoutService) GetByID(id string) (*models.Layout, error) { return s.repo.GetByID(id) }
+func (s *LayoutService) Create(l *models.Layout) error             { return s.repo.Save(l) }
+func (s *LayoutService) Delete(id string) error                    { return s.repo.Delete(id) }
 
-// 	return nil, nil
-// }
+func (s *LayoutService) Update(id string, l *models.Layout) error {
+	l.ID = id
+	return s.repo.Save(l)
+}

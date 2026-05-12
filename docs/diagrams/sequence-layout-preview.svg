@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 650 400" font-family="'Segoe UI', Arial, sans-serif">
+  <defs>
+    <marker id="arrowR" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0,0 8,3 0,6" fill="#64748b"/></marker>
+    <marker id="arrowL" markerWidth="8" markerHeight="6" refX="0" refY="3" orient="auto"><polygon points="8,0 0,3 8,6" fill="#64748b"/></marker>
+  </defs>
+
+  <text x="325" y="22" text-anchor="middle" font-size="14" font-weight="700" fill="#1e293b">流程 2：版面設計 → 預覽 → 套用</text>
+
+  <!-- Actors -->
+  <rect x="30" y="38" width="80" height="30" rx="6" fill="#dbeafe" stroke="#3b82f6" stroke-width="1"/>
+  <text x="70" y="58" text-anchor="middle" font-size="10" font-weight="600" fill="#1d4ed8">行銷企劃</text>
+  <rect x="190" y="38" width="100" height="30" rx="6" fill="#fef3c7" stroke="#f59e0b" stroke-width="1"/>
+  <text x="240" y="58" text-anchor="middle" font-size="10" font-weight="600" fill="#d97706">視覺化編輯器</text>
+  <rect x="380" y="38" width="80" height="30" rx="6" fill="#ede9fe" stroke="#8b5cf6" stroke-width="1"/>
+  <text x="420" y="58" text-anchor="middle" font-size="10" font-weight="600" fill="#6d28d9">後端 API</text>
+  <rect x="540" y="38" width="80" height="30" rx="6" fill="#fef3c7" stroke="#f59e0b" stroke-width="1"/>
+  <text x="580" y="58" text-anchor="middle" font-size="10" font-weight="600" fill="#d97706">渲染引擎</text>
+
+  <!-- Lifelines -->
+  <line x1="70" y1="68" x2="70" y2="385" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="4,3"/>
+  <line x1="240" y1="68" x2="240" y2="385" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="4,3"/>
+  <line x1="420" y1="68" x2="420" y2="385" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="4,3"/>
+  <line x1="580" y1="68" x2="580" y2="385" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="4,3"/>
+
+  <!-- Open editor -->
+  <line x1="70" y1="95" x2="232" y2="95" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arrowR)"/>
+  <text x="151" y="89" text-anchor="middle" font-size="9" fill="#1d4ed8">開啟編輯器</text>
+
+  <!-- Design operations -->
+  <rect x="220" y="108" width="40" height="60" rx="3" fill="#fef3c7" opacity="0.4"/>
+  <text x="278" y="122" font-size="8" fill="#92400e">拖入文字元素</text>
+  <text x="278" y="136" font-size="8" fill="#92400e">設定字體/大小/顏色</text>
+  <text x="278" y="150" font-size="8" fill="#92400e">拖入圖片/條碼元素</text>
+  <text x="278" y="164" font-size="8" fill="#92400e">調整位置與尺寸</text>
+
+  <!-- Preview -->
+  <line x1="70" y1="190" x2="232" y2="190" stroke="#f59e0b" stroke-width="1.5" marker-end="url(#arrowR)"/>
+  <text x="151" y="184" text-anchor="middle" font-size="9" fill="#d97706" font-weight="600">點擊「預覽」</text>
+
+  <line x1="240" y1="210" x2="412" y2="210" stroke="#8b5cf6" stroke-width="1.5" marker-end="url(#arrowR)"/>
+  <text x="326" y="204" text-anchor="middle" font-size="9" fill="#6d28d9">POST /layouts/:id/preview</text>
+  <text x="326" y="222" text-anchor="middle" font-size="8" fill="#94a3b8">(含範例商品數據)</text>
+
+  <line x1="420" y1="235" x2="572" y2="235" stroke="#f59e0b" stroke-width="1.5" marker-end="url(#arrowR)"/>
+  <text x="496" y="229" text-anchor="middle" font-size="9" fill="#d97706">渲染 Layout</text>
+
+  <rect x="560" y="242" width="40" height="30" rx="3" fill="#fef3c7" opacity="0.4"/>
+  <text x="618" y="255" font-size="8" fill="#92400e">JSON → Canvas</text>
+  <text x="618" y="268" font-size="8" fill="#92400e">→ PNG 圖片</text>
+
+  <line x1="572" y1="280" x2="428" y2="280" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="4,2" marker-end="url(#arrowL)"/>
+  <text x="500" y="294" text-anchor="middle" font-size="9" fill="#d97706">PNG 預覽圖</text>
+
+  <line x1="412" y1="305" x2="248" y2="305" stroke="#8b5cf6" stroke-width="1.5" stroke-dasharray="4,2" marker-end="url(#arrowL)"/>
+  <text x="330" y="299" text-anchor="middle" font-size="9" fill="#6d28d9">渲染結果圖片</text>
+
+  <line x1="232" y1="320" x2="78" y2="320" stroke="#3b82f6" stroke-width="1.5" stroke-dasharray="4,2" marker-end="url(#arrowL)"/>
+  <text x="155" y="314" text-anchor="middle" font-size="9" fill="#1d4ed8">預覽標籤畫面</text>
+
+  <!-- Save -->
+  <line x1="70" y1="345" x2="232" y2="345" stroke="#22c55e" stroke-width="1.5" marker-end="url(#arrowR)"/>
+  <text x="151" y="339" text-anchor="middle" font-size="9" fill="#15803d" font-weight="600">點擊「儲存」</text>
+
+  <line x1="240" y1="360" x2="412" y2="360" stroke="#8b5cf6" stroke-width="1.5" marker-end="url(#arrowR)"/>
+  <text x="326" y="354" text-anchor="middle" font-size="9" fill="#6d28d9">PUT /layouts/:id</text>
+
+  <line x1="412" y1="375" x2="78" y2="375" stroke="#22c55e" stroke-width="1.5" stroke-dasharray="4,2" marker-end="url(#arrowL)"/>
+  <text x="245" y="369" text-anchor="middle" font-size="9" fill="#15803d">✓ 版面儲存完成</text>
+</svg>

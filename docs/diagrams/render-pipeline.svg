@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 560" width="420" height="560" font-family="'Noto Sans TC', 'Microsoft JhengHei', sans-serif">
+  <!-- Title -->
+  <text x="210" y="24" text-anchor="middle" font-size="15" font-weight="bold" fill="#333">Layout 渲染管線</text>
+
+  <!-- Node helper: cx=210 each step y spaced 70 -->
+
+  <!-- Step 1: Layout JSON -->
+  <rect x="80" y="36" width="260" height="44" rx="8" fill="#e3f2fd" stroke="#1565c0" stroke-width="2"/>
+  <text x="210" y="60" text-anchor="middle" font-size="13" font-weight="bold" fill="#0d47a1">Layout JSON</text>
+  <text x="210" y="76" text-anchor="middle" font-size="11" fill="#1565c0">版面配置 + 商品數據</text>
+
+  <line x1="210" y1="80" x2="210" y2="96" stroke="#555" stroke-width="1.5" marker-end="url(#a)"/>
+
+  <!-- Step 2: Parse elements -->
+  <rect x="80" y="96" width="260" height="44" rx="8" fill="#e8f5e9" stroke="#388e3c" stroke-width="2"/>
+  <text x="210" y="118" text-anchor="middle" font-size="12" font-weight="bold" fill="#1b5e20">解析元素陣列</text>
+  <text x="210" y="134" text-anchor="middle" font-size="11" fill="#2e7d32">文字 / 圖片 / 條碼 / 矩形</text>
+
+  <line x1="210" y1="140" x2="210" y2="156" stroke="#555" stroke-width="1.5" marker-end="url(#a)"/>
+
+  <!-- Step 3: Create canvas -->
+  <rect x="80" y="156" width="260" height="44" rx="8" fill="#e8f5e9" stroke="#388e3c" stroke-width="2"/>
+  <text x="210" y="177" text-anchor="middle" font-size="12" font-weight="bold" fill="#1b5e20">建立 RGBA Canvas</text>
+  <text x="210" y="193" text-anchor="middle" font-size="11" fill="#2e7d32">依 ESL 型號解析度</text>
+
+  <line x1="210" y1="200" x2="210" y2="216" stroke="#555" stroke-width="1.5" marker-end="url(#a)"/>
+
+  <!-- Step 4: Draw elements (with branches) -->
+  <rect x="80" y="216" width="260" height="44" rx="8" fill="#e8f5e9" stroke="#388e3c" stroke-width="2"/>
+  <text x="210" y="237" text-anchor="middle" font-size="12" font-weight="bold" fill="#1b5e20">依元素順序逐一繪製</text>
+
+  <!-- Branch items -->
+  <line x1="130" y1="260" x2="130" y2="316" stroke="#aaa" stroke-width="1"/>
+  <rect x="30" y="268" width="96" height="36" rx="5" fill="#f3e5f5" stroke="#7b1fa2" stroke-width="1.2"/>
+  <text x="78" y="284" text-anchor="middle" font-size="10" fill="#4a148c">文字元素</text>
+  <text x="78" y="298" text-anchor="middle" font-size="9" fill="#6a1b9a">freetype / 中文</text>
+
+  <rect x="140" y="268" width="80" height="36" rx="5" fill="#f3e5f5" stroke="#7b1fa2" stroke-width="1.2"/>
+  <text x="180" y="284" text-anchor="middle" font-size="10" fill="#4a148c">圖片元素</text>
+  <text x="180" y="298" text-anchor="middle" font-size="9" fill="#6a1b9a">PNG/JPEG+縮放</text>
+
+  <rect x="234" y="268" width="80" height="36" rx="5" fill="#f3e5f5" stroke="#7b1fa2" stroke-width="1.2"/>
+  <text x="274" y="284" text-anchor="middle" font-size="10" fill="#4a148c">條碼元素</text>
+  <text x="274" y="298" text-anchor="middle" font-size="9" fill="#6a1b9a">barcode 函式庫</text>
+
+  <rect x="328" y="268" width="62" height="36" rx="5" fill="#f3e5f5" stroke="#7b1fa2" stroke-width="1.2"/>
+  <text x="359" y="284" text-anchor="middle" font-size="10" fill="#4a148c">矩形元素</text>
+  <text x="359" y="298" text-anchor="middle" font-size="9" fill="#6a1b9a">填色背景</text>
+
+  <line x1="210" y1="316" x2="210" y2="332" stroke="#555" stroke-width="1.5" marker-end="url(#a)"/>
+
+  <!-- Step 5: Color conversion -->
+  <rect x="80" y="332" width="260" height="44" rx="8" fill="#fff3e0" stroke="#e65100" stroke-width="2"/>
+  <text x="210" y="353" text-anchor="middle" font-size="12" font-weight="bold" fill="#bf360c">色彩轉換</text>
+
+  <!-- Color branches -->
+  <rect x="30" y="388" width="88" height="36" rx="5" fill="#ffccbc" stroke="#bf360c" stroke-width="1.2"/>
+  <text x="74" y="405" text-anchor="middle" font-size="10" fill="#bf360c">BW</text>
+  <text x="74" y="419" text-anchor="middle" font-size="9" fill="#555">Floyd-Steinberg</text>
+
+  <rect x="161" y="388" width="78" height="36" rx="5" fill="#ffccbc" stroke="#bf360c" stroke-width="1.2"/>
+  <text x="200" y="405" text-anchor="middle" font-size="10" fill="#bf360c">BWR</text>
+  <text x="200" y="419" text-anchor="middle" font-size="9" fill="#555">3色 2-bit</text>
+
+  <rect x="292" y="388" width="88" height="36" rx="5" fill="#ffccbc" stroke="#bf360c" stroke-width="1.2"/>
+  <text x="336" y="405" text-anchor="middle" font-size="10" fill="#bf360c">BWYR</text>
+  <text x="336" y="419" text-anchor="middle" font-size="9" fill="#555">4色 2-bit</text>
+
+  <line x1="210" y1="436" x2="210" y2="452" stroke="#555" stroke-width="1.5" marker-end="url(#a)"/>
+
+  <!-- Step 6: Output -->
+  <rect x="80" y="452" width="260" height="44" rx="8" fill="#fce4ec" stroke="#c62828" stroke-width="2"/>
+  <text x="210" y="473" text-anchor="middle" font-size="12" font-weight="bold" fill="#b71c1c">輸出二進位格式</text>
+  <text x="210" y="489" text-anchor="middle" font-size="11" fill="#c62828">ESL 韌體可直接寫入電子紙</text>
+
+  <defs>
+    <marker id="a" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L8,3 z" fill="#555"/>
+    </marker>
+  </defs>
+</svg>

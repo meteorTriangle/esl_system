@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 90" width="760" height="90" font-family="'Courier New', Consolas, monospace">
+  <!-- Background -->
+  <rect x="0" y="0" width="760" height="90" rx="8" fill="#f8f9fa"/>
+
+  <!-- Fields -->
+  <!-- Header 2B -->
+  <rect x="10" y="10" width="88" height="44" rx="4" fill="#e3f2fd" stroke="#1565c0" stroke-width="1.5"/>
+  <text x="54" y="29" text-anchor="middle" font-size="11" font-weight="bold" fill="#0d47a1">Header</text>
+  <text x="54" y="45" text-anchor="middle" font-size="11" fill="#1565c0">0xAA 0x55</text>
+  <text x="54" y="66" text-anchor="middle" font-size="10" fill="#555">2 Bytes</text>
+
+  <!-- MAC 6B -->
+  <rect x="104" y="10" width="110" height="44" rx="4" fill="#e8f5e9" stroke="#2e7d32" stroke-width="1.5"/>
+  <text x="159" y="29" text-anchor="middle" font-size="11" font-weight="bold" fill="#1b5e20">MAC Address</text>
+  <text x="159" y="45" text-anchor="middle" font-size="11" fill="#2e7d32">BLE MAC</text>
+  <text x="159" y="66" text-anchor="middle" font-size="10" fill="#555">6 Bytes</text>
+
+  <!-- CMD 1B -->
+  <rect x="220" y="10" width="88" height="44" rx="4" fill="#fff3e0" stroke="#e65100" stroke-width="1.5"/>
+  <text x="264" y="29" text-anchor="middle" font-size="11" font-weight="bold" fill="#bf360c">CMD</text>
+  <text x="264" y="45" text-anchor="middle" font-size="11" fill="#e65100">指令碼</text>
+  <text x="264" y="66" text-anchor="middle" font-size="10" fill="#555">1 Byte</text>
+
+  <!-- Length 2B -->
+  <rect x="314" y="10" width="88" height="44" rx="4" fill="#fff8e1" stroke="#f9a825" stroke-width="1.5"/>
+  <text x="358" y="29" text-anchor="middle" font-size="11" font-weight="bold" fill="#e65100">Length</text>
+  <text x="358" y="45" text-anchor="middle" font-size="11" fill="#f57f17">Payload 長度</text>
+  <text x="358" y="66" text-anchor="middle" font-size="10" fill="#555">2 Bytes (LE)</text>
+
+  <!-- Payload NB -->
+  <rect x="408" y="10" width="220" height="44" rx="4" fill="#fce4ec" stroke="#c62828" stroke-width="1.5"/>
+  <text x="518" y="29" text-anchor="middle" font-size="11" font-weight="bold" fill="#b71c1c">Payload</text>
+  <text x="518" y="45" text-anchor="middle" font-size="11" fill="#c62828">指令資料（依 CMD 定義）</text>
+  <text x="518" y="66" text-anchor="middle" font-size="10" fill="#555">N Bytes</text>
+
+  <!-- CRC16 2B -->
+  <rect x="634" y="10" width="116" height="44" rx="4" fill="#f3e5f5" stroke="#7b1fa2" stroke-width="1.5"/>
+  <text x="692" y="29" text-anchor="middle" font-size="11" font-weight="bold" fill="#4a148c">CRC-16</text>
+  <text x="692" y="45" text-anchor="middle" font-size="11" fill="#7b1fa2">CCITT-FALSE</text>
+  <text x="692" y="66" text-anchor="middle" font-size="10" fill="#555">2 Bytes</text>
+</svg>

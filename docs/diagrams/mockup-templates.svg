@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500">
+  <defs>
+    <style>
+      .bg { fill: #f8fafc; }
+      .panel { fill: #ffffff; stroke: #e2e8f0; rx: 8; }
+      .header { fill: #f1f5f9; }
+      .text { font-family: sans-serif; font-size: 14px; fill: #334155; }
+      .title { font-weight: bold; font-size: 16px; fill: #0f172a; }
+      .btn { fill: #3b82f6; rx: 4; }
+      .btn-text { fill: #ffffff; font-weight: bold; font-size: 12px; }
+      .input { fill: #ffffff; stroke: #cbd5e1; rx: 4; }
+      .border { stroke: #e2e8f0; }
+    </style>
+  </defs>
+  <rect class="bg" width="800" height="500" rx="8" />
+
+  <!-- Navigation -->
+  <rect x="0" y="0" width="800" height="50" fill="#ffffff" />
+  <line x1="0" y1="50" x2="800" y2="50" class="border" />
+  <text x="30" y="30" class="title">📦 Products</text>
+  <text x="140" y="30" class="title">🏷️ ESL Tags</text>
+  <text x="260" y="30" class="title">📡 Gateways</text>
+  <text x="380" y="30" class="title" fill="#3b82f6">🎨 Templates</text>
+
+  <!-- Top bar -->
+  <rect x="30" y="65" width="80" height="24" class="input" />
+  <text x="38" y="82" class="text" font-size="12px">模板名稱</text>
+  <rect x="120" y="65" width="50" height="24" class="input" />
+  <text x="128" y="82" class="text" font-size="12px">寬高</text>
+  <rect x="180" y="65" width="70" height="24" class="input" />
+  <text x="188" y="82" class="text" font-size="12px">色彩模式</text>
+  <rect x="260" y="65" width="70" height="24" class="input" />
+  <text x="268" y="82" class="text" font-size="12px">面板型號</text>
+  <rect x="340" y="65" width="50" height="24" class="input" />
+  <text x="348" y="82" class="text" font-size="12px">字體</text>
+
+  <rect x="400" y="62" width="90" height="30" class="btn" />
+  <text x="412" y="82" class="btn-text">＋建立模板</text>
+
+  <!-- Font Management -->
+  <rect x="520" y="65" width="250" height="85" class="panel" />
+  <text x="530" y="85" class="title">字體管理</text>
+  <text x="530" y="105" class="text">📤 上傳字體 (.ttf/.otf)</text>
+  <text x="530" y="125" class="text">• NotoSansTC-Regular.ttf 🔒</text>
+  <text x="530" y="145" class="text">• GoogleSans-Regular.ttf 🗑️</text>
+
+  <!-- Editor Container -->
+  <rect x="30" y="160" width="740" height="310" class="panel" />
+  <rect x="30" y="160" width="740" height="40" class="header" rx="8" />
+  <text x="50" y="185" class="title">🎨 視覺化版面編輯器</text>
+
+  <!-- Left Toolbar -->
+  <rect x="40" y="210" width="100" height="210" class="panel" style="fill: #f8fafc;" />
+  <text x="55" y="230" class="title">工具列</text>
+  <text x="55" y="255" class="text">＋ 文字</text>
+  <text x="55" y="280" class="text">＋ 條碼</text>
+  <text x="55" y="305" class="text">＋ 圖片</text>
+  <line x1="45" y1="315" x2="135" y2="315" class="border" />
+  <text x="55" y="335" class="text">📋 複製</text>
+  <text x="55" y="360" class="text">🗑️ 刪除</text>
+
+  <!-- Canvas -->
+  <rect x="150" y="210" width="440" height="210" class="panel" />
+  <!-- Canvas Elements -->
+  <rect x="250" y="240" width="140" height="25" style="fill:none; stroke:#ef4444; stroke-dasharray:4;" />
+  <text x="255" y="258" class="text">商品名稱</text>
+
+  <rect x="230" y="300" width="180" height="40" style="fill:none; stroke:#ef4444; stroke-dasharray:4;" />
+  <text x="280" y="328" class="title" font-size="24px">¥12.90</text>
+
+  <rect x="250" y="360" width="140" height="40" style="fill:none; stroke:#cbd5e1; stroke-dasharray:4;" />
+  <text x="270" y="380" class="text" font-family="monospace">|||||||||||||||</text>
+  <text x="300" y="395" class="text" font-size="10px">(條碼)</text>
+
+  <!-- Properties Panel -->
+  <rect x="600" y="210" width="160" height="250" class="panel" style="fill: #f8fafc;" />
+  <text x="610" y="230" class="title">屬性面板</text>
+  
+  <text x="610" y="255" class="text" font-size="12px">數據欄位: [商品名稱▾]</text>
+  <text x="610" y="275" class="text" font-size="12px">X: [60]</text>
+  <text x="610" y="295" class="text" font-size="12px">Y: [10]</text>
+  <text x="610" y="315" class="text" font-size="12px">寬: [226]</text>
+  <text x="610" y="335" class="text" font-size="12px">高: [24]</text>
+  <text x="610" y="355" class="text" font-size="12px">字體大小: [24]</text>
+  <text x="610" y="375" class="text" font-size="12px">顏色: [#000000]</text>
+  <text x="610" y="395" class="text" font-size="12px">對齊: [居中 ▾]</text>
+  <text x="610" y="415" class="text" font-size="12px">☑ 粗體</text>
+
+  <!-- Bottom actions -->
+  <rect x="610" y="430" width="65" height="24" class="btn" style="fill: #94a3b8;" />
+  <text x="628" y="446" class="btn-text">取消</text>
+  <rect x="685" y="430" width="65" height="24" class="btn" />
+  <text x="693" y="446" class="btn-text">儲存版面</text>
+
+</svg>

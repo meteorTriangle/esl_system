@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500">
+  <defs>
+    <style>
+      .bg { fill: #f8fafc; }
+      .panel { fill: #ffffff; stroke: #e2e8f0; rx: 8; }
+      .header { fill: #f1f5f9; }
+      .text { font-family: sans-serif; font-size: 14px; fill: #334155; }
+      .title { font-weight: bold; font-size: 16px; fill: #0f172a; }
+      .btn { fill: #3b82f6; rx: 4; }
+      .btn-text { fill: #ffffff; font-weight: bold; font-size: 12px; }
+      .input { fill: #ffffff; stroke: #cbd5e1; rx: 4; }
+      .border { stroke: #e2e8f0; }
+    </style>
+  </defs>
+  <rect class="bg" width="800" height="500" rx="8" />
+
+  <!-- Navigation -->
+  <rect x="0" y="0" width="800" height="50" fill="#ffffff" />
+  <line x1="0" y1="50" x2="800" y2="50" class="border" />
+  <text x="30" y="30" class="title" fill="#3b82f6">📦 Products</text>
+  <text x="140" y="30" class="title">🏷️ ESL Tags</text>
+  <text x="260" y="30" class="title">📡 Gateways</text>
+  <text x="380" y="30" class="title">🎨 Templates</text>
+
+  <!-- Add Product Panel -->
+  <rect x="30" y="80" width="740" height="100" class="panel" />
+  <rect x="30" y="80" width="740" height="40" class="header" rx="8" />
+  <text x="50" y="105" class="title">新增商品</text>
+
+  <text x="50" y="150" class="text">SKU/ID:</text>
+  <rect x="110" y="135" width="100" height="24" class="input" />
+  <text x="230" y="150" class="text">名稱:</text>
+  <rect x="280" y="135" width="150" height="24" class="input" />
+  <text x="450" y="150" class="text">售價:</text>
+  <rect x="500" y="135" width="100" height="24" class="input" />
+
+  <rect x="650" y="132" width="100" height="30" class="btn" />
+  <text x="670" y="152" class="btn-text">＋ 新增商品</text>
+
+  <!-- Product List Panel -->
+  <rect x="30" y="210" width="740" height="260" class="panel" />
+  <rect x="30" y="210" width="740" height="40" class="header" rx="8" />
+  
+  <text x="50" y="235" class="title">SKU/ID</text>
+  <text x="150" y="235" class="title">名稱</text>
+  <text x="280" y="235" class="title">售價</text>
+  <text x="380" y="235" class="title">原價</text>
+  <text x="480" y="235" class="title">庫存</text>
+  <text x="580" y="235" class="title">標籤數</text>
+  <text x="680" y="235" class="title">操作</text>
+
+  <line x1="30" y1="250" x2="770" y2="250" class="border" />
+
+  <text x="50" y="280" class="text">P001</text>
+  <text x="150" y="280" class="text">蘋果汁</text>
+  <text x="280" y="280" class="text">¥12.90</text>
+  <text x="380" y="280" class="text">¥15.00</text>
+  <text x="480" y="280" class="text">充足 🟢</text>
+  <text x="580" y="280" class="text">3</text>
+  <text x="680" y="280" class="text">✏️ 🗑️</text>
+
+  <line x1="30" y1="300" x2="770" y2="300" stroke="#f1f5f9" />
+
+  <text x="50" y="330" class="text">P002</text>
+  <text x="150" y="330" class="text">巧克力</text>
+  <text x="280" y="330" class="text">¥8.50</text>
+  <text x="380" y="330" class="text">—</text>
+  <text x="480" y="330" class="text">偏低 🟡</text>
+  <text x="580" y="330" class="text">1</text>
+  <text x="680" y="330" class="text">✏️ 🗑️</text>
+
+  <line x1="30" y1="350" x2="770" y2="350" stroke="#f1f5f9" />
+
+  <text x="50" y="380" class="text">P003</text>
+  <text x="150" y="380" class="text">礦泉水</text>
+  <text x="280" y="380" class="text">¥2.00</text>
+  <text x="380" y="380" class="text">¥3.00</text>
+  <text x="480" y="380" class="text">缺貨 🔴</text>
+  <text x="580" y="380" class="text">2</text>
+  <text x="680" y="380" class="text">✏️ 🗑️</text>
+
+  <!-- Modal Overlay Concept (Optional partial showing) -->
+  <rect x="400" y="300" width="300" height="150" class="panel" style="stroke: #cbd5e1; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.1));" />
+  <rect x="400" y="300" width="300" height="30" class="header" rx="8" />
+  <text x="415" y="320" class="title">編輯商品</text>
+  <text x="415" y="355" class="text">名稱:   蘋果汁</text>
+  <text x="415" y="380" class="text">售價:   12.90</text>
+  <text x="415" y="405" class="text">庫存:   充足 ▾</text>
+  <rect x="630" y="415" width="60" height="24" class="btn" />
+  <text x="645" y="432" class="btn-text">儲存</text>
+
+</svg>

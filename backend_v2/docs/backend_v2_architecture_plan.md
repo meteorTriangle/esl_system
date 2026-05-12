@@ -784,26 +784,26 @@ func (h *GatewayHandler) List(c *gin.Context) {
 
 ### 📋 Phase 1: 基礎架構建立
 
-- [ ] **T1.1** — 建立 `internal/config/config.go`：配置管理（環境變數讀取、Data 目錄路徑配置）
-- [ ] **T1.2** — 建立 `internal/config/db.go`：MySQL 連線初始化（移植 V1，移除 AutoMigrate 全域副作用）
-- [ ] **T1.3** — 建立 `internal/repository/interfaces.go`：定義所有 Repository 介面
-- [ ] **T1.4** — 建立 `internal/models/dto/common_dto.go`：通用回應結構（ErrorResponse、SuccessResponse、PagedResponse）
-- [ ] **T1.5** — 建立 `internal/models/enums/`：枚舉定義（SyncStatus、GatewayStatus、ColorMode）
-- [ ] **T1.6** — 更新 `go.mod`：加入 gin、gorm、websocket、uuid 等必要依賴
-- [ ] **T1.7** — 建立 `internal/handler/middleware/cors.go`：CORS 中介層
-- [ ] **T1.8** — 建立 `internal/handler/middleware/logger.go`：請求日誌中介層
-- [ ] **T1.9** — 建立 `internal/handler/middleware/error_handler.go`：全域錯誤處理
+- [✅] **T1.1** — 建立 `internal/config/config.go`：配置管理（環境變數讀取、Data 目錄路徑配置）
+- [✅] **T1.2** — 建立 `internal/config/db.go`：MySQL 連線初始化（移植 V1，移除 AutoMigrate 全域副作用）
+- [✅] **T1.3** — 建立 `internal/repository/interfaces.go`：定義所有 Repository 介面
+- [✅] **T1.4** — 建立 `internal/models/dto/common_dto.go`：通用回應結構（ErrorResponse、SuccessResponse、PagedResponse）
+- [✅] **T1.5** — 建立 `internal/models/enums/`：枚舉定義（SyncStatus、GatewayStatus、ColorMode）
+- [✅] **T1.6** — 更新 `go.mod`：加入 gin、gorm、websocket、uuid 等必要依賴
+- [✅] **T1.7** — 建立 `internal/handler/middleware/cors.go`：CORS 中介層
+- [✅] **T1.8** — 建立 `internal/handler/middleware/logger.go`：請求日誌中介層
+- [✅] **T1.9** — 建立 `internal/handler/middleware/error_handler.go`：全域錯誤處理
 
 ### 📋 Phase 2: Gateway 模組（含 WebSocket）
 
-- [ ] **T2.1** — 建立 `internal/models/gateway.go`：Gateway Model（從 V1 移植）
-- [ ] **T2.2** — 建立 `internal/models/dto/gateway_dto.go`：CreateGatewayReq、UpdateGatewayReq
-- [ ] **T2.3** — 建立 `internal/repository/mysql/gateway_repo.go`：GatewayRepository 實作
-- [ ] **T2.4** — 建立 `internal/service/gateway_service.go`：GatewayService（DI 版）
-- [ ] **T2.5** — 建立 `internal/service/ws_manager.go`：WSManager（從 V1 gateway_ws_manager.go 重構）
-- [ ] **T2.6** — 建立 `internal/handler/gateway_handler.go`：REST API Handler（含 SSE）
-- [ ] **T2.7** — 建立 `internal/handler/ws_handler.go`：WebSocket Handler
-- [ ] **T2.8** — 單元測試：Gateway Repository Mock + Service 測試
+- [✅] **T2.1** — 建立 `internal/models/gateway.go`：Gateway Model（從 V1 移植）
+- [✅] **T2.2** — 建立 `internal/models/dto/gateway_dto.go`：CreateGatewayReq、UpdateGatewayReq
+- [✅] **T2.3** — 建立 `internal/repository/mysql/gateway_repo.go`：GatewayRepository 實作
+- [✅] **T2.4** — 建立 `internal/service/gateway_service.go`：GatewayService（DI 版）
+- [✅] **T2.5** — 建立 `internal/service/ws_manager.go`：WSManager（從 V1 gateway_ws_manager.go 重構）
+- [✅] **T2.6** — 建立 `internal/handler/gateway_handler.go`：REST API Handler（含 SSE）
+- [✅] **T2.7** — 建立 `internal/handler/ws_handler.go`：WebSocket Handler
+- [✅] **T2.8** — 單元測試：Gateway Repository Mock + Service 測試
 
 ### 📋 Phase 3: ESL Model 模組（V2 新增）
 
@@ -875,11 +875,11 @@ func (h *GatewayHandler) List(c *gin.Context) {
 
 ### 📋 Phase 10: Router 整合 + Main 入口
 
-- [ ] **T10.1** — 建立 `internal/router/router.go`：完整路由設定（注入所有 Handler）
-- [ ] **T10.2** — 重寫 `cmd/api/main.go`：完整 DI wiring（Config → DB → Repo → Service → Handler → Router）
-- [ ] **T10.3** — 更新 `Dockerfile`：確認建構流程
-- [ ] **T10.4** — 更新 `docker-compose.yml`：啟用 backend_v2 服務
-- [ ] **T10.5** — 整合測試：所有 API 端點 E2E 測試
+- [✅] **T10.1** — 建立 `internal/router/router.go`：完整路由設定（注入所有 Handler）
+- [✅] **T10.2** — 重寫 `cmd/api/main.go`：完整 DI wiring（Config → DB → Repo → Service → Handler → Router）
+- [✅] **T10.3** — 更新 `Dockerfile`：確認建構流程
+- [✅] **T10.4** — 更新 `docker-compose.yml`：啟用 backend_v2 服務
+- [✅] **T10.5** — 整合測試：所有 API 端點 E2E 測試
 
 ### 📋 Phase 11: 文件與優化
 

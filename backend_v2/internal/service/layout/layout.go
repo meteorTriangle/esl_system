@@ -5,7 +5,6 @@ import (
 	"reflect"
 )
 
-
 func GetFunctionData(data interface{}, functionID string) (string, error) {
 	t := reflect.TypeOf(data)
 	v := reflect.ValueOf(data)

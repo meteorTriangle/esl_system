@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 280" font-family="'Segoe UI', Arial, sans-serif">
+  <defs>
+    <filter id="shadow" x="-2%" y="-2%" width="104%" height="104%">
+      <feDropShadow dx="1" dy="1" stdDeviation="2" flood-opacity="0.08"/>
+    </filter>
+  </defs>
+
+  <text x="350" y="25" text-anchor="middle" font-size="15" font-weight="700" fill="#1e293b">TAS-ESL 核心特色</text>
+
+  <!-- Row 1 -->
+  <rect x="20" y="45" width="210" height="95" rx="10" fill="#fff" stroke="#3b82f6" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="125" y="72" text-anchor="middle" font-size="22">🏷️</text>
+  <text x="125" y="92" text-anchor="middle" font-size="11" font-weight="700" fill="#1d4ed8">電子紙標籤管理</text>
+  <text x="125" y="110" text-anchor="middle" font-size="9" fill="#64748b">即時綁定商品 × 標籤</text>
+  <text x="125" y="124" text-anchor="middle" font-size="9" fill="#64748b">遠端推送畫面更新</text>
+
+  <rect x="245" y="45" width="210" height="95" rx="10" fill="#fff" stroke="#8b5cf6" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="350" y="72" text-anchor="middle" font-size="22">🎨</text>
+  <text x="350" y="92" text-anchor="middle" font-size="11" font-weight="700" fill="#6d28d9">視覺化版面設計</text>
+  <text x="350" y="110" text-anchor="middle" font-size="9" fill="#64748b">拖拉式編輯器</text>
+  <text x="350" y="124" text-anchor="middle" font-size="9" fill="#64748b">自由配置文字/圖片/條碼</text>
+
+  <rect x="470" y="45" width="210" height="95" rx="10" fill="#fff" stroke="#22c55e" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="575" y="72" text-anchor="middle" font-size="22">📡</text>
+  <text x="575" y="92" text-anchor="middle" font-size="11" font-weight="700" fill="#15803d">閘道器即時監控</text>
+  <text x="575" y="110" text-anchor="middle" font-size="9" fill="#64748b">WebSocket + SSE</text>
+  <text x="575" y="124" text-anchor="middle" font-size="9" fill="#64748b">即時掌握上下線狀態</text>
+
+  <!-- Row 2 -->
+  <rect x="20" y="160" width="210" height="95" rx="10" fill="#fff" stroke="#ef4444" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="125" y="187" text-anchor="middle" font-size="22">💰</text>
+  <text x="125" y="207" text-anchor="middle" font-size="11" font-weight="700" fill="#ef4444">價格連動更新</text>
+  <text x="125" y="225" text-anchor="middle" font-size="9" fill="#64748b">價格異動自動觸發</text>
+  <text x="125" y="239" text-anchor="middle" font-size="9" fill="#64748b">關聯標籤畫面重新渲染</text>
+
+  <rect x="245" y="160" width="210" height="95" rx="10" fill="#fff" stroke="#f59e0b" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="350" y="187" text-anchor="middle" font-size="22">🖼️</text>
+  <text x="350" y="207" text-anchor="middle" font-size="11" font-weight="700" fill="#d97706">Layout 渲染引擎</text>
+  <text x="350" y="225" text-anchor="middle" font-size="9" fill="#64748b">JSON 驅動的通用渲染管線</text>
+  <text x="350" y="239" text-anchor="middle" font-size="9" fill="#64748b">支援多版面配置</text>
+
+  <rect x="470" y="160" width="210" height="95" rx="10" fill="#fff" stroke="#06b6d4" stroke-width="1.5" filter="url(#shadow)"/>
+  <text x="575" y="187" text-anchor="middle" font-size="22">📦</text>
+  <text x="575" y="207" text-anchor="middle" font-size="11" font-weight="700" fill="#0891b2">一鍵部署</text>
+  <text x="575" y="225" text-anchor="middle" font-size="9" fill="#64748b">Docker Compose 容器化</text>
+  <text x="575" y="239" text-anchor="middle" font-size="9" fill="#64748b">適合門市邊緣部署</text>
+</svg>

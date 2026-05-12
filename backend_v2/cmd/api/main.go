@@ -1,40 +1,63 @@
 package main
 
-// test the layout file loading
 import (
-	"fmt"
-	"testing"
+	"log"
 
+	"esl_backend/internal/config"
+	"esl_backend/internal/handler"
 	"esl_backend/internal/repository/file"
-	"esl_backend/internal/service/layout"
+	mysqlrepo "esl_backend/internal/repository/mysql"
+	"esl_backend/internal/router"
+	"esl_backend/internal/service"
 )
 
-func TestGetAllLayouts(t *testing.T) {
-	layouts, err := file.GetAllLayouts()
-	if err != nil {
-		fmt.Printf("Error loading layouts: %v\n", err)
-	}
-	fmt.Printf("Loaded %d layouts:\n", len(layouts))
-	for _, layout := range layouts {
-		fmt.Printf("- ID: %s, Name: %s, Config: %+v\n", layout.ID, layout.Name, layout.LayoutConfig)
-	}
-
-}
-
-type FunctionDataTest struct {
-	text string	
-	color string
-}
-
 func main() {
-	var FunctionDataTestValue FunctionDataTest
-	FunctionDataTestValue.text = "Hello, World!"
-	FunctionDataTestValue.color = "red"
-	loadData, err := layout.GetFunctionData(FunctionDataTestValue, "text")
-	if err != nil {
-		fmt.Printf("Error: %v\n", err)
-	} else {
-		fmt.Printf("Loaded data: %s\n", loadData)
+	// 1. Load config
+	cfg := config.LoadConfig()
+
+	// 2. Connect DB
+	db := config.ConnectDB(cfg)
+
+	// 3. Init Repositories
+	gatewayRepo  := mysqlrepo.NewGatewayRepo(db)
+	tagRepo      := mysqlrepo.NewTagRepo(db)
+	productRepo  := mysqlrepo.NewProductRepo(db)
+	discountRepo := mysqlrepo.NewDiscountRepo(db)
+	layoutRepo   := file.NewLayoutFileRepo(cfg.LayoutsDir)
+	fontRepo     := file.NewFontFileRepo(cfg.FontsDir)
+	eslModelRepo := file.NewESLModelFileRepo(cfg.ESLModelsDir)
+
+	// 4. Init Services
+	gatewayService  := service.NewGatewayService(gatewayRepo)
+	wsManager       := service.NewWSManager(gatewayRepo)
+	eslModelService := service.NewESLModelService(eslModelRepo)
+	fontService     := service.NewFontService(fontRepo)
+	layoutService   := service.NewLayoutService(layoutRepo)
+	tagService      := service.NewTagService(tagRepo, wsManager)
+	productService  := service.NewProductService(productRepo, tagRepo, wsManager)
+	discountService := service.NewDiscountService(discountRepo)
+
+	// 5. Init Handlers
+	handlers := &router.Handlers{
+		Health:   handler.NewHealthHandler(),
+		Gateway:  handler.NewGatewayHandler(gatewayService, wsManager),
+		WS:       handler.NewWSHandler(wsManager),
+		Tag:      handler.NewTagHandler(tagService),
+		Product:  handler.NewProductHandler(productService),
+		Layout:   handler.NewLayoutHandler(layoutService),
+		Font:     handler.NewFontHandler(fontService),
+		ESLModel: handler.NewESLModelHandler(eslModelService),
+		Discount: handler.NewDiscountHandler(discountService),
 	}
-	TestGetAllLayouts(nil)
+
+	// 6. Setup Router
+	r := router.SetupRouter(handlers)
+
+	// 7. Start Server
+	addr := ":" + cfg.APIPort
+	log.Printf("🚀 Backend V2 starting on %s", addr)
+	log.Printf("📁 Data directory: %s", cfg.DataDir)
+	if err := r.Run(addr); err != nil {
+		log.Fatalf("❌ Failed to start server: %v", err)
+	}
 }
