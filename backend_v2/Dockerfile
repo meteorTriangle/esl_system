@@ -21,7 +21,7 @@ WORKDIR /root/
 COPY --from=builder /app/esl-backend .
 
 # 連結外部路徑 儲存日誌、字型、佈局配置、韌體檔案、ESL型號資料等
-VOLUME ["/data/logs", "/data/fonts", "/data/layouts", "/data/firmware", "/data/esl_models"]
+# Data directories are provided by docker-compose bind mount (./backend_v2/data:/data)
 
 # 開放 API Port (假設您的 Go 程式是 listen 8080)
 EXPOSE 8086

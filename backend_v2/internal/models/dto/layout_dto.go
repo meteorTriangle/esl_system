@@ -1,5 +1,7 @@
 package dto
 
+import "encoding/json"
+
 type CreateLayoutRequest struct {
 	Name        string `json:"name" binding:"required"`             // 佈局名稱，必填
 	Description string `json:"description"`                         // 佈局描述，選填
@@ -30,6 +32,8 @@ type LayoutListResponse struct {
 }
 
 type LayoutPreviewRequest struct {
-	ProductID *int    `json:"product_id"` // 若帶入則用真實商品資料渲染，否則用 preview_value
-	ColorMode *string `json:"color_mode"` // 可覆寫 ESLModel 預設色彩模式
+	ProductID    *int                   `json:"product_id"` // 若帶入則用真實商品資料渲染，否則用 preview_value
+	ColorMode    *string                `json:"color_mode"` // 可覆寫 ESLModel 預設色彩模式
+	Data         map[string]string      `json:"data"`       // 直接帶入 product field 覆寫
+	LayoutConfig []json.RawMessage      `json:"layout_config"` // 可選：前端目前的元素清單，覆寫 DB 版本
 }

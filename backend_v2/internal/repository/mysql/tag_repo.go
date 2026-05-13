@@ -46,3 +46,12 @@ func (r *tagRepo) GetByProductID(productID string) ([]models.Tag, error) {
 	var list []models.Tag
 	return list, r.db.Where("product_id = ?", productID).Find(&list).Error
 }
+
+func (r *tagRepo) GetPendingTags() ([]models.Tag, error) {
+	var list []models.Tag
+	return list, r.db.Where("sync_status = ?", "pending").Find(&list).Error
+}
+
+func (r *tagRepo) UpdateSyncStatus(mac string, status string) error {
+	return r.db.Model(&models.Tag{}).Where("mac_address = ?", mac).Update("sync_status", status).Error
+}

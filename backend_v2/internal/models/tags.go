@@ -10,6 +10,8 @@ type Tag struct {
 	ProductID       *string    `gorm:"type:varchar(255)" json:"product_id"`
 	TemplateID      string     `gorm:"type:varchar(36);not null" json:"template_id"`
 	EslModel        string     `gorm:"type:varchar(50);not null" json:"esl_model_id"`
+	ScreenSize      string     `gorm:"type:varchar(50);not null;default:''" json:"screen_size"`
+	ColorType       string     `gorm:"type:varchar(50);not null;default:''" json:"color_type"`
 	BatteryVoltage  float32    `gorm:"type:float" json:"battery_voltage"`
 	RefreshCount    int        `gorm:"type:int;default:0" json:"refresh_count"`
 	FirmwareVersion string     `gorm:"type:varchar(50)" json:"firmware_version"`

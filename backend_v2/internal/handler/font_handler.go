@@ -23,9 +23,13 @@ func (h *FontHandler) List(c *gin.Context) {
 }
 
 func (h *FontHandler) Upload(c *gin.Context) {
-	file, header, err := c.Request.FormFile("file")
+	// Accept both 'font' (frontend) and 'file' for compatibility
+	file, header, err := c.Request.FormFile("font")
 	if err != nil {
-		c.JSON(http.StatusBadRequest, dto.ErrorResponse{Code: 400, Message: "missing file field"})
+		file, header, err = c.Request.FormFile("file")
+	}
+	if err != nil {
+		c.JSON(http.StatusBadRequest, dto.ErrorResponse{Code: 400, Message: "missing file field (use 'font' or 'file')"})
 		return
 	}
 	defer file.Close()

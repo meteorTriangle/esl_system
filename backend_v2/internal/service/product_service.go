@@ -31,16 +31,23 @@ func (s *ProductService) GetByID(id int) (*models.Product, error) {
 	return s.productRepo.GetByID(id)
 }
 
+func sanitizeJSON(s string) string {
+	if s == "" {
+		return "null"
+	}
+	return s
+}
+
 func (s *ProductService) Create(req *dto.CreateProductRequest) (*models.Product, error) {
 	p := &models.Product{
 		Name:              req.Name,
 		Description:       req.Description,
 		Price:             req.Price,
 		OriginalPrice:     req.OriginalPrice,
-		DiscountPatternID: req.DiscountPatternID,
+		DiscountPatternID: sanitizeJSON(req.DiscountPatternID),
 		Barcode:           req.Barcode,
 		StockStatus:       req.StockStatus,
-		ExtraData:         req.ExtraData,
+		ExtraData:         sanitizeJSON(req.ExtraData),
 		CreatedAt:         time.Now(),
 		UpdatedAt:         time.Now(),
 	}
@@ -76,7 +83,7 @@ func (s *ProductService) Update(id int, req *dto.UpdateProductRequest) (*models.
 		p.OriginalPrice = *req.OriginalPrice
 	}
 	if req.DiscountPatternID != nil {
-		p.DiscountPatternID = *req.DiscountPatternID
+		p.DiscountPatternID = sanitizeJSON(*req.DiscountPatternID)
 	}
 	if req.Barcode != nil {
 		p.Barcode = *req.Barcode
@@ -85,7 +92,7 @@ func (s *ProductService) Update(id int, req *dto.UpdateProductRequest) (*models.
 		p.StockStatus = *req.StockStatus
 	}
 	if req.ExtraData != nil {
-		p.ExtraData = *req.ExtraData
+		p.ExtraData = sanitizeJSON(*req.ExtraData)
 	}
 	p.UpdatedAt = time.Now()
 

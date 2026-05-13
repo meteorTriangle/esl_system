@@ -46,6 +46,7 @@ services:
       - DB_HOST=database   # Go 程式中連接資料庫的 Host 請讀取這個環境變數
       - DB_USER=root
       - DB_PASS=secret123
+      - DATA_DIR=/data     # 對應 volumes 掛載點，確保字型/佈局等持久化資料正確讀取
     extra_hosts:
       - "host.docker.internal:host-gateway" # 讓 Go 可以呼叫主機上的藍芽 Gateway
     volumes:

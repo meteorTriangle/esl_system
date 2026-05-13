@@ -1,27 +1,63 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import axios from 'axios';
-import { Settings, RefreshCw, Trash2, Plus, MonitorSmartphone, ShoppingCart, Pencil, X, Upload, FileText, Edit } from 'lucide-react';
-import TemplateEditor from './TemplateEditor';
+import {
+  Settings, RefreshCw, Trash2, Plus, MonitorSmartphone, ShoppingCart,
+  Pencil, X, Upload, FileText, Layout, Tag, Percent, Eye, QrCode, Camera,
+} from 'lucide-react';
+import LayoutEditor from './LayoutEditor';
 
-const API_BASE = 'http://10.7.0.200:8086/api/v1';
+const API = '/api/v2';
 
-function Modal({ title, onClose, children }) {
+// ── useMediaQuery hook ────────────────────────────────────────────────────────
+function useMediaQuery(query) {
+  const [matches, setMatches] = useState(() => {
+    if (typeof window !== 'undefined') {
+      return window.matchMedia(query).matches;
+    }
+    return false;
+  });
+
+  useEffect(() => {
+    const media = window.matchMedia(query);
+    const listener = () => setMatches(media.matches);
+    media.addEventListener('change', listener);
+    return () => media.removeEventListener('change', listener);
+  }, [query]);
+
+  return matches;
+}
+
+// ── helpers ──────────────────────────────────────────────────────────────────
+const api = {
+  get:    (path)       => axios.get(`${API}${path}`),
+  post:   (path, body) => axios.post(`${API}${path}`, body),
+  put:    (path, body) => axios.put(`${API}${path}`, body),
+  del:    (path)       => axios.delete(`${API}${path}`),
+  upload: (path, fd)   => axios.post(`${API}${path}`, fd, { headers: { 'Content-Type': 'multipart/form-data' } }),
+};
+
+const errMsg = e => e.response?.data?.message || e.response?.data?.error || e.message;
+
+// Parse tasesl://MAC/MODEL URI from QR code
+const parseTagQR = (raw) => {
+  const s = raw.trim();
+  if (!s.startsWith('tasesl://')) return null;
+  const parts = s.slice('tasesl://'.length).split('/');
+  if (parts.length < 2) return null;
+  const mac   = parts[0].toUpperCase();
+  const model = parts[1];
+  if (!/^([0-9A-F]{2}:){5}[0-9A-F]{2}$/.test(mac)) return null;
+  return { mac, model };
+};
+
+// ── shared UI ─────────────────────────────────────────────────────────────────
+function Modal({ title, onClose, wide, children }) {
   return (
-    <div style={{
-      position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.45)',
-      display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000
-    }}>
-      <div style={{
-        background: '#fff', borderRadius: '8px', padding: '1.5rem',
-        minWidth: '360px', maxWidth: '90vw', width: 'auto',
-        maxHeight: '90vh', overflowY: 'auto',
-        boxShadow: '0 8px 32px rgba(0,0,0,0.2)'
-      }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.2rem' }}>
-          <h3 style={{ margin: 0, fontSize: '1.05rem' }}>{title}</h3>
-          <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '4px' }}>
-            <X size={18} />
-          </button>
+    <div className="modal-overlay" onClick={e => e.target === e.currentTarget && onClose()}>
+      <div className="modal" style={wide ? { maxWidth: '96vw', width: '1200px' } : {}}>
+        <div className="modal-header">
+          <h3>{title}</h3>
+          <button className="icon-btn" onClick={onClose}><X size={16} /></button>
         </div>
         {children}
       </div>
@@ -29,360 +65,768 @@ function Modal({ title, onClose, children }) {
   );
 }
 
-const inputStyle = { width: '100%', padding: '0.5rem', border: '1px solid #e5e7eb', borderRadius: '4px', boxSizing: 'border-box', fontSize: '0.9rem' };
-const labelStyle = { display: 'block', marginBottom: '0.35rem', fontSize: '0.8rem', color: '#374151', fontWeight: 500 };
-const fg = { marginBottom: '0.85rem' };
-const cancelBtn = { background: '#f3f4f6', color: '#374151', border: 'none', padding: '0.5rem 1rem', borderRadius: '4px', cursor: 'pointer' };
+function Field({ label, children }) {
+  return <div className="fg"><label className="lbl">{label}</label>{children}</div>;
+}
+
+function Badge({ status }) {
+  const map = {
+    online: 'badge-online', offline: 'badge-offline',
+    synced: 'badge-synced', pending: 'badge-pending', failed: 'badge-failed',
+    BW: 'badge-bw', BWR: 'badge-bwr', BWYR: 'badge-bwyr',
+  };
+  return <span className={`badge ${map[status] || 'badge-offline'}`}>{status}</span>;
+}
+
+// ── App ───────────────────────────────────────────────────────────────────────
+const TABS = [
+  { id: 'products',  label: 'Products',   icon: ShoppingCart },
+  { id: 'tags',      label: 'ESL Tags',   icon: Tag },
+  { id: 'layouts',   label: 'Layouts',    icon: Layout },
+  { id: 'esl-models',label: 'ESL Models', icon: MonitorSmartphone },
+  { id: 'discounts', label: 'Discounts',  icon: Percent },
+  { id: 'gateways',  label: 'Gateways',   icon: Settings },
+];
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState('products');
-  const [gateways, setGateways] = useState([]);
-  const [tags, setTags] = useState([]);
-  const [products, setProducts] = useState([]);
-  const [templates, setTemplates] = useState([]);
-  const [fonts, setFonts] = useState([]);
+  const [tab, setTab] = useState('products');
+  const isMobile = useMediaQuery('(max-width: 639px)');
+  const isTablet = useMediaQuery('(min-width: 640px) and (max-width: 1023px)');
 
-  const [editProduct, setEditProduct] = useState(null);
-  const [editTag, setEditTag] = useState(null);
-  const [editGateway, setEditGateway] = useState(null);
-  const [editTemplate, setEditTemplate] = useState(null);
-  const [designTemplate, setDesignTemplate] = useState(null); // 用於可視化設計
+  // data
+  const [gateways,  setGateways]  = useState([]);
+  const [tags,      setTags]      = useState([]);
+  const [products,  setProducts]  = useState([]);
+  const [layouts,   setLayouts]   = useState([]);
+  const [eslModels, setEslModels] = useState([]);
+  const [discounts, setDiscounts] = useState([]);
+  const [fonts,     setFonts]     = useState([]);
 
-  const [newGateway, setNewGateway] = useState({ name: '', ip_address: '' });
-  const [newTag, setNewTag] = useState({ mac_address: '', gateway_id: '', product_id: '', template_id: 'default', screen_size: '2.9', color_type: 'bwr' });
-  const [newProduct, setNewProduct] = useState({ id: '', name: '', price: '' });
-  const [newTemplate, setNewTemplate] = useState({ 
-    name: '', 
-    width: '296', 
-    height: '152', 
-    color_mode: 'BW', 
-    panel_model: '', 
-    font_family: 'NotoSansSC-Regular.ttf',
-    layout_config: '[]' 
-  });
+  // modals
+  const [editProduct,  setEditProduct]  = useState(null);
+  const [editTag,      setEditTag]      = useState(null);
+  const [editGateway,  setEditGateway]  = useState(null);
+  const [editLayout,   setEditLayout]   = useState(null); // edit metadata
+  const [designLayout, setDesignLayout] = useState(null); // full visual editor
+  const [editModel,    setEditModel]    = useState(null);
+  const [editDiscount, setEditDiscount] = useState(null);
+  const [tagPreview,   setTagPreview]   = useState(null); // { mac, loading, data, error }
 
-  const fetchData = async () => {
+  // new-item forms
+  const emptyProduct  = { name: '', description: '', price: '', original_price: '', barcode: '', stock_status: 'sufficient' };
+  const emptyTag      = { mac_address: '', gateway_id: '', product_id: '', template_id: '', esl_model: '' };
+  const emptyGateway  = { name: '', ip_address: '' };
+  const emptyLayout   = { id: '', name: '', width: '296', height: '152', panel_model: '', layout_config: [] };
+  const emptyModel    = { id: '', name: '', width: '296', height: '152', color_mode: 'BW', panel_size: '2.66' };
+  const emptyDiscount = { id: '', name: '', description: '', pattern_args: '{}', discount_timeframe: '{}' };
+
+  const [nProduct,  setNProduct]  = useState(emptyProduct);
+  const [nTag,      setNTag]      = useState(emptyTag);
+  const [qrInput,   setQrInput]   = useState('');
+  const [qrScanning, setQrScanning] = useState(false);
+  const videoRef = useRef(null);
+  const canvasRef = useRef(null);
+  const scanIntervalRef = useRef(null);
+  const [nGateway,  setNGateway]  = useState(emptyGateway);
+  const [nLayout,   setNLayout]   = useState(emptyLayout);
+  const [nModel,    setNModel]    = useState(emptyModel);
+  const [nDiscount, setNDiscount] = useState(emptyDiscount);
+
+  // ── fetch ───────────────────────────────────────────────────────────────────
+  const refresh = useCallback(async () => {
+    const safeGet = async path => {
+      try { const r = await api.get(path); return r.data; }
+      catch (e) { console.error(path, e?.response?.status, e?.message); return null; }
+    };
+    const [gw, tg, pr, ly, em, dc, fn] = await Promise.all([
+      safeGet('/gateways'),
+      safeGet('/tags'),
+      safeGet('/products'),
+      safeGet('/layouts'),
+      safeGet('/esl-models'),
+      safeGet('/discounts'),
+      safeGet('/fonts'),
+    ]);
+    if (gw !== null) setGateways(gw?.items  ?? (Array.isArray(gw) ? gw : []));
+    if (tg !== null) setTags(    tg?.items  ?? (Array.isArray(tg) ? tg : []));
+    if (pr !== null) setProducts(pr?.items  ?? (Array.isArray(pr) ? pr : []));
+    if (ly !== null) setLayouts( ly?.items  ?? (Array.isArray(ly) ? ly : []));
+    if (em !== null) setEslModels(em?.items ?? (Array.isArray(em) ? em : []));
+    if (dc !== null) setDiscounts(dc?.items ?? (Array.isArray(dc) ? dc : []));
+    if (fn !== null) setFonts(Array.isArray(fn) ? fn : fn?.items ?? []);
+  }, []);
+
+  // ── QR Camera Scan ───────────────────────────────────────────────────────────
+  const startQRScan = async () => {
+    setQrScanning(true);
     try {
-      const [gwRes, tgRes, prRes, tmRes, fnRes] = await Promise.all([
-        axios.get(`${API_BASE}/gateways`),
-        axios.get(`${API_BASE}/tags`),
-        axios.get(`${API_BASE}/products`),
-        axios.get(`${API_BASE}/templates`),
-        axios.get(`${API_BASE}/fonts`),
-      ]);
-      setGateways(gwRes.data || []);
-      setTags(tgRes.data || []);
-      setProducts(prRes.data || []);
-      setTemplates(tmRes.data || []);
-      setFonts(fnRes.data || []);
-    } catch (err) { console.error(err); }
+      const stream = await navigator.mediaDevices.getUserMedia({ 
+        video: { 
+          facingMode: 'environment',
+          width: { ideal: 1280 },
+          height: { ideal: 720 }
+        } 
+      });
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        await videoRef.current.play();
+        // Start scanning loop
+        scanIntervalRef.current = setInterval(() => {
+          if (videoRef.current && canvasRef.current && videoRef.current.readyState === videoRef.current.HAVE_ENOUGH_DATA) {
+            const video = videoRef.current;
+            const canvas = canvasRef.current;
+            const ctx = canvas.getContext('2d');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            // Dynamically import jsQR
+            import('jsqr').then(({ default: jsQR }) => {
+              const code = jsQR(imageData.data, imageData.width, imageData.height);
+              if (code && code.data) {
+                setQrInput(code.data);
+                const parsed = parseTagQR(code.data);
+                if (parsed) {
+                  const matched = eslModels.find(m => m.id === parsed.model);
+                  setNTag(t => ({
+                    ...t,
+                    mac_address: parsed.mac,
+                    esl_model: matched ? matched.id : t.esl_model,
+                  }));
+                }
+                stopQRScan();
+              }
+            });
+          }
+        }, 300);
+      }
+    } catch (err) {
+      console.error('Camera access error:', err);
+      alert('無法存取攝影機：' + err.message);
+      setQrScanning(false);
+    }
+  };
+
+  const stopQRScan = () => {
+    if (scanIntervalRef.current) {
+      clearInterval(scanIntervalRef.current);
+      scanIntervalRef.current = null;
+    }
+    if (videoRef.current && videoRef.current.srcObject) {
+      videoRef.current.srcObject.getTracks().forEach(track => track.stop());
+      videoRef.current.srcObject = null;
+    }
+    setQrScanning(false);
   };
 
   useEffect(() => {
-    fetchData();
-    const iv = setInterval(fetchData, 10000);
-
-    // SSE：即時接收 gateway 狀態變更
-    const sse = new EventSource(`${API_BASE}/gateways/events`);
-    sse.onmessage = (e) => {
-      try {
-        const { gateway_id, status } = JSON.parse(e.data);
-        setGateways(prev => prev.map(gw =>
-          gw.id === gateway_id ? { ...gw, status, last_seen_at: status === 'online' ? new Date().toISOString() : gw.last_seen_at } : gw
-        ));
-      } catch (_) {}
-    };
-    sse.onerror = () => { /* 斷線後瀏覽器會自動重連 */ };
-
-    return () => { clearInterval(iv); sse.close(); };
+    return () => stopQRScan();
   }, []);
 
-  // Gateway
-  const addGateway = async (e) => {
-    e.preventDefault();
-    try { await axios.post(`${API_BASE}/gateways`, newGateway); setNewGateway({ name: '', ip_address: '' }); fetchData(); }
-    catch (err) { alert('Failed: ' + (err.response?.data?.error || err.message)); }
-  };
-  const saveGateway = async (e) => {
-    e.preventDefault();
-    try { await axios.put(`${API_BASE}/gateways/${editGateway.id}`, { name: editGateway.name, ip_address: editGateway.ip_address }); setEditGateway(null); fetchData(); }
-    catch (err) { alert('Failed: ' + (err.response?.data?.error || err.message)); }
-  };
-  const deleteGateway = async (id) => { if (window.confirm('Delete gateway?')) { await axios.delete(`${API_BASE}/gateways/${id}`); fetchData(); } };
+  useEffect(() => {
+    refresh();
+    const iv = setInterval(refresh, 15000);
 
-  // Tag
-  const addTag = async (e) => {
-    e.preventDefault();
-    try { await axios.post(`${API_BASE}/tags`, { ...newTag, product_id: newTag.product_id || null }); setNewTag({ mac_address: '', gateway_id: '', product_id: '', template_id: 'default', screen_size: '2.9', color_type: 'bwr' }); fetchData(); }
-    catch (err) { alert('Failed: ' + (err.response?.data?.error || err.message)); }
-  };
-  const saveTag = async (e) => {
-    e.preventDefault();
-    try { await axios.put(`${API_BASE}/tags/${editTag.mac_address}`, { gateway_id: editTag.gateway_id, product_id: editTag.product_id || null, screen_size: editTag.screen_size, color_type: editTag.color_type, template_id: editTag.template_id }); setEditTag(null); fetchData(); }
-    catch (err) { alert('Failed: ' + (err.response?.data?.error || err.message)); }
-  };
-  const deleteTag = async (mac) => { if (window.confirm('Delete tag?')) { await axios.delete(`${API_BASE}/tags/${mac}`); fetchData(); } };
-  const refreshTag = async (mac) => {
-    try { await axios.post(`${API_BASE}/tags/${mac}/refresh`); alert('Refresh sent!'); fetchData(); }
-    catch (err) { alert('Refresh failed: ' + (err.response?.data?.error || err.message)); }
-  };
-
-  // Product
-  const addProduct = async (e) => {
-    e.preventDefault();
-    try { await axios.post(`${API_BASE}/products`, { ...newProduct, price: parseFloat(newProduct.price) }); setNewProduct({ id: '', name: '', price: '' }); fetchData(); }
-    catch (err) { alert('Failed: ' + (err.response?.data?.error || err.message)); }
-  };
-  const saveProduct = async (e) => {
-    e.preventDefault();
-    try {
-      await axios.put(`${API_BASE}/products/${editProduct.id}`, {
-        name: editProduct.name,
-        price: parseFloat(editProduct.price),
-        original_price: editProduct.original_price !== '' ? parseFloat(editProduct.original_price) : null,
-        barcode: editProduct.barcode || '',
-        stock_status: editProduct.stock_status || 'sufficient',
-      });
-      setEditProduct(null); fetchData();
-    } catch (err) { alert('Failed: ' + (err.response?.data?.error || err.message)); }
-  };
-  const deleteProduct = async (id) => { if (window.confirm('Delete product?')) { await axios.delete(`${API_BASE}/products/${id}`); fetchData(); } };
-
-  // Template
-  const addTemplate = async (e) => {
-    e.preventDefault();
-    try {
-      await axios.post(`${API_BASE}/templates`, { 
-        ...newTemplate, 
-        width: parseInt(newTemplate.width), 
-        height: parseInt(newTemplate.height) 
-      }); 
-      setNewTemplate({ name: '', width: '296', height: '152', color_mode: 'BW', panel_model: '', font_family: 'NotoSansSC-Regular.ttf', layout_config: '[]' }); 
-      fetchData(); 
-    } catch (err) { alert('Failed: ' + (err.response?.data?.error || err.message)); }
-  };
-  const saveTemplate = async (template) => {
-    try {
-      await axios.put(`${API_BASE}/templates/${template.id}`, {
-        name: template.name,
-        width: parseInt(template.width),
-        height: parseInt(template.height),
-        color_mode: template.color_mode,
-        panel_model: template.panel_model,
-        font_family: template.font_family,
-        layout_config: template.layout_config,
-      });
-      setEditTemplate(null); 
-      setDesignTemplate(null);
-      fetchData();
-    } catch (err) { alert('Failed: ' + (err.response?.data?.error || err.message)); }
-  };
-  const deleteTemplate = async (id) => { if (window.confirm('Delete template?')) { await axios.delete(`${API_BASE}/templates/${id}`); fetchData(); } };
-
-  // Font
-  const uploadFont = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const formData = new FormData();
-    formData.append('font', file);
-    try {
-      await axios.post(`${API_BASE}/fonts/upload`, formData, { headers: { 'Content-Type': 'multipart/form-data' } });
-      alert('Font uploaded successfully!');
-      fetchData();
-    } catch (err) { alert('Upload failed: ' + (err.response?.data?.error || err.message)); }
-  };
-  const deleteFont = async (filename) => { 
-    if (window.confirm(`Delete font ${filename}?`)) { 
+    const sse = new EventSource(`${API}/gateways/events`);
+    sse.onmessage = e => {
       try {
-        await axios.delete(`${API_BASE}/fonts/${filename}`); 
-        fetchData(); 
-      } catch (err) { alert('Delete failed: ' + (err.response?.data?.error || err.message)); }
-    } 
+        const { gateway_id, status } = JSON.parse(e.data);
+        setGateways(prev =>
+          prev.map(g => g.id === gateway_id
+            ? { ...g, status, last_seen_at: status === 'online' ? new Date().toISOString() : g.last_seen_at }
+            : g
+          )
+        );
+      } catch (_) {}
+    };
+    return () => { clearInterval(iv); sse.close(); };
+  }, [refresh]);
+
+  // ── Gateway CRUD ────────────────────────────────────────────────────────────
+  const createGateway = async e => {
+    e.preventDefault();
+    try { await api.post('/gateways', nGateway); setNGateway(emptyGateway); refresh(); }
+    catch (err) { alert(errMsg(err)); }
+  };
+  const updateGateway = async e => {
+    e.preventDefault();
+    try { await api.put(`/gateways/${editGateway.id}`, { name: editGateway.name, ip_address: editGateway.ip_address }); setEditGateway(null); refresh(); }
+    catch (err) { alert(errMsg(err)); }
+  };
+  const deleteGateway = async id => {
+    if (!confirm('Delete gateway?')) return;
+    try { await api.del(`/gateways/${id}`); refresh(); } catch (err) { alert(errMsg(err)); }
   };
 
+  // ── Tag CRUD ────────────────────────────────────────────────────────────────
+  const createTag = async e => {
+    e.preventDefault();
+    try {
+      await api.post('/tags', { ...nTag, product_id: nTag.product_id || undefined });
+      setNTag(emptyTag); refresh();
+    } catch (err) { alert(errMsg(err)); }
+  };
+  const updateTag = async e => {
+    e.preventDefault();
+    try {
+      await api.put(`/tags/${editTag.mac_address}`, {
+        gateway_id:  editTag.gateway_id,
+        product_id:  editTag.product_id || undefined,
+        template_id: editTag.template_id,
+        esl_model:   editTag.esl_model,
+      });
+      setEditTag(null); refresh();
+    } catch (err) { alert(errMsg(err)); }
+  };
+  const doTagPreview = async t => {
+    setTagPreview({ mac: t.mac_address, loading: true, data: null, error: null });
+    const pr = products.find(p => String(p.id) === String(t.product_id));
+    const body = {
+      data: {
+        product_name:           pr?.name           || '',
+        product_price:          pr?.price          ? String(pr.price) : '',
+        product_original_price: pr?.original_price ? String(pr.original_price) : '',
+        product_barcode:        pr?.barcode        || '',
+        product_stock_status:   pr?.stock_status   || '',
+        product_description:    pr?.description    || '',
+      },
+    };
+    try {
+      const res = await api.post(`/layouts/${t.template_id}/preview`, body);
+      setTagPreview({ mac: t.mac_address, loading: false, data: res.data, error: null });
+    } catch (e) {
+      setTagPreview({ mac: t.mac_address, loading: false, data: null, error: e?.response?.data?.message || e.message });
+    }
+  };
 
+  const deleteTag = async mac => {
+    if (!confirm('Delete tag?')) return;
+    try { await api.del(`/tags/${mac}`); refresh(); } catch (err) { alert(errMsg(err)); }
+  };
+  const refreshTag = async mac => {
+    try { await api.post(`/tags/${mac}/refresh`, {}); refresh(); }
+    catch (err) { alert(errMsg(err)); }
+  };
+
+  // ── Product CRUD ─────────────────────────────────────────────────────────────
+  const createProduct = async e => {
+    e.preventDefault();
+    try {
+      await api.post('/products', {
+        name: nProduct.name, description: nProduct.description,
+        price: parseFloat(nProduct.price),
+        original_price: nProduct.original_price !== '' ? parseFloat(nProduct.original_price) : 0,
+        barcode: nProduct.barcode,
+        stock_status: nProduct.stock_status,
+      });
+      setNProduct(emptyProduct); refresh();
+    } catch (err) { alert(errMsg(err)); }
+  };
+  const updateProduct = async e => {
+    e.preventDefault();
+    try {
+      await api.put(`/products/${editProduct.id}`, {
+        name: editProduct.name, description: editProduct.description,
+        price: parseFloat(editProduct.price),
+        original_price: editProduct.original_price !== '' ? parseFloat(editProduct.original_price) : 0,
+        barcode: editProduct.barcode,
+        stock_status: editProduct.stock_status,
+      });
+      setEditProduct(null); refresh();
+    } catch (err) { alert(errMsg(err)); }
+  };
+  const deleteProduct = async id => {
+    if (!confirm('Delete product?')) return;
+    try { await api.del(`/products/${id}`); refresh(); } catch (err) { alert(errMsg(err)); }
+  };
+
+  // ── Layout CRUD ──────────────────────────────────────────────────────────────
+  const createLayout = async e => {
+    e.preventDefault();
+    try {
+      await api.post('/layouts', {
+        ...nLayout,
+        width: parseInt(nLayout.width), height: parseInt(nLayout.height),
+        layout_config: [],
+      });
+      setNLayout(emptyLayout); refresh();
+    } catch (err) { alert(errMsg(err)); }
+  };
+  const saveLayout = async layout => {
+    try { await api.put(`/layouts/${layout.id}`, layout); setDesignLayout(null); setEditLayout(null); refresh(); }
+    catch (err) { alert(errMsg(err)); }
+  };
+  const deleteLayout = async id => {
+    if (!confirm('Delete layout?')) return;
+    try { await api.del(`/layouts/${id}`); refresh(); } catch (err) { alert(errMsg(err)); }
+  };
+
+  // ── Font ─────────────────────────────────────────────────────────────────────
+  const uploadFont = async e => {
+    const file = e.target.files?.[0]; if (!file) return;
+    const fd = new FormData(); fd.append('font', file);
+    try { await api.upload('/fonts/upload', fd); refresh(); }
+    catch (err) { alert(errMsg(err)); }
+  };
+  const deleteFont = async name => {
+    if (!confirm(`Delete font ${name}?`)) return;
+    try { await api.del(`/fonts/${name}`); refresh(); } catch (err) { alert(errMsg(err)); }
+  };
+
+  // ── ESL Model CRUD ───────────────────────────────────────────────────────────
+  const createModel = async e => {
+    e.preventDefault();
+    try {
+      await api.post('/esl-models', { ...nModel, width: parseInt(nModel.width), height: parseInt(nModel.height) });
+      setNModel(emptyModel); refresh();
+    } catch (err) { alert(errMsg(err)); }
+  };
+  const updateModel = async e => {
+    e.preventDefault();
+    try {
+      await api.put(`/esl-models/${editModel.id}`, { name: editModel.name, width: parseInt(editModel.width), height: parseInt(editModel.height), color_mode: editModel.color_mode, panel_size: editModel.panel_size });
+      setEditModel(null); refresh();
+    } catch (err) { alert(errMsg(err)); }
+  };
+  const deleteModel = async id => {
+    if (!confirm('Delete ESL Model?')) return;
+    try { await api.del(`/esl-models/${id}`); refresh(); } catch (err) { alert(errMsg(err)); }
+  };
+
+  // ── Discount CRUD ────────────────────────────────────────────────────────────
+  const createDiscount = async e => {
+    e.preventDefault();
+    try { await api.post('/discounts', nDiscount); setNDiscount(emptyDiscount); refresh(); }
+    catch (err) { alert(errMsg(err)); }
+  };
+  const updateDiscount = async e => {
+    e.preventDefault();
+    try { await api.put(`/discounts/${editDiscount.id}`, editDiscount); setEditDiscount(null); refresh(); }
+    catch (err) { alert(errMsg(err)); }
+  };
+  const deleteDiscount = async id => {
+    if (!confirm('Delete discount?')) return;
+    try { await api.del(`/discounts/${id}`); refresh(); } catch (err) { alert(errMsg(err)); }
+  };
+
+  // ── font list helper (API returns array of strings or FontInfo objects) ───────
+  const fontNames = fonts.map(f => (typeof f === 'string' ? f : f.filename));
+
+  // ============================================================================
   return (
     <>
       <header>
         <div>
-          <h1>TAS ESL Manager</h1>
-          <p style={{ color: '#6b7280', margin: 0, fontSize: '0.875rem' }}>Electronic Shelf Label Management</p>
+          <h1>TAS ESL Manager <span style={{ fontWeight: 300, color: '#6b7280', fontSize: '0.85rem' }}>v2</span></h1>
+          <p>Electronic Shelf Label Management System</p>
         </div>
-        <div className="nav-tabs">
-          <button className={`nav-tab ${activeTab === 'products' ? 'active' : ''}`} onClick={() => setActiveTab('products')}>
-            <ShoppingCart size={16} style={{ display: 'inline', marginRight: '4px', verticalAlign: 'middle' }} /> Products
-          </button>
-          <button className={`nav-tab ${activeTab === 'tags' ? 'active' : ''}`} onClick={() => setActiveTab('tags')}>
-            <Settings size={16} style={{ display: 'inline', marginRight: '4px', verticalAlign: 'middle' }} /> ESL Tags
-          </button>
-          <button className={`nav-tab ${activeTab === 'templates' ? 'active' : ''}`} onClick={() => setActiveTab('templates')}>
-            <FileText size={16} style={{ display: 'inline', marginRight: '4px', verticalAlign: 'middle' }} /> Templates
-          </button>
-          <button className={`nav-tab ${activeTab === 'gateways' ? 'active' : ''}`} onClick={() => setActiveTab('gateways')}>
-            <MonitorSmartphone size={16} style={{ display: 'inline', marginRight: '4px', verticalAlign: 'middle' }} /> Gateways
-          </button>
-        </div>
+        <nav className="nav-tabs">
+          {TABS.map(({ id, label, icon: Icon }) => (
+            <button key={id} className={`nav-tab${tab === id ? ' active' : ''}`} onClick={() => setTab(id)}>
+              <Icon size={isMobile ? 14 : 16} />
+              <span className={isMobile ? 'hide-mobile' : ''}>{label}</span>
+            </button>
+          ))}
+        </nav>
       </header>
 
-      {/* ── PRODUCTS ── */}
-      {activeTab === 'products' && (
+      {/* ── PRODUCTS ─────────────────────────────────────────────────────────── */}
+      {tab === 'products' && (
         <section>
           <div className="card">
-            <h3>Add New Product</h3>
-            <form onSubmit={addProduct}>
-              <div className="form-grid">
-                <input placeholder="SKU / ID (e.g., ITEM001)" value={newProduct.id} onChange={e => setNewProduct({ ...newProduct, id: e.target.value })} required />
-                <input placeholder="Product Name" value={newProduct.name} onChange={e => setNewProduct({ ...newProduct, name: e.target.value })} required />
-                <input type="number" step="0.01" placeholder="Price" value={newProduct.price} onChange={e => setNewProduct({ ...newProduct, price: e.target.value })} required />
+            <h3>Add Product</h3>
+            <form onSubmit={createProduct}>
+              <div className="form-grid" style={{ gridTemplateColumns: '2fr 2fr 1fr 1fr' }}>
+                <div><label className="lbl">Name *</label><input placeholder="Product name" value={nProduct.name} onChange={e => setNProduct({ ...nProduct, name: e.target.value })} required /></div>
+                <div><label className="lbl">Description</label><input placeholder="Short description" value={nProduct.description} onChange={e => setNProduct({ ...nProduct, description: e.target.value })} /></div>
+                <div><label className="lbl">Price *</label><input type="number" step="0.01" placeholder="0.00" value={nProduct.price} onChange={e => setNProduct({ ...nProduct, price: e.target.value })} required /></div>
+                <div><label className="lbl">Original Price</label><input type="number" step="0.01" placeholder="0.00" value={nProduct.original_price} onChange={e => setNProduct({ ...nProduct, original_price: e.target.value })} /></div>
               </div>
-              <button type="submit"><Plus size={14} style={{ display: 'inline', verticalAlign: 'middle' }} /> Add Product</button>
-            </form>
-          </div>
-          <div className="table-container">
-            <table>
-              <thead><tr><th>SKU / ID</th><th>Name</th><th>Price</th><th>Original Price</th><th>Stock</th><th>Tags</th><th>Actions</th></tr></thead>
-              <tbody>
-                {products.length === 0
-                  ? <tr><td colSpan="7" style={{ textAlign: 'center', color: '#9ca3af' }}>No products.</td></tr>
-                  : products.map(p => {
-                    const linked = tags.filter(t => t.product_id === p.id).length;
-                    return (
-                      <tr key={p.id}>
-                        <td style={{ fontFamily: 'monospace', fontSize: '12px' }}>{p.id}</td>
-                        <td>{p.name}</td>
-                        <td><strong>${p.price}</strong></td>
-                        <td>{p.original_price != null ? `$${p.original_price}` : '—'}</td>
-                        <td>{p.stock_status || 'sufficient'}</td>
-                        <td>{linked}</td>
-                        <td>
-                          <button title="Edit" style={{ marginRight: '0.4rem' }} onClick={() => setEditProduct({ ...p, price: String(p.price), original_price: p.original_price != null ? String(p.original_price) : '' })}>
-                            <Pencil size={14} />
-                          </button>
-                          <button className="danger" onClick={() => deleteProduct(p.id)}><Trash2 size={14} /></button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-              </tbody>
-            </table>
-          </div>
-          {editProduct && (
-            <Modal title={`Edit Product — ${editProduct.id}`} onClose={() => setEditProduct(null)}>
-              <form onSubmit={saveProduct}>
-                <div style={fg}><label style={labelStyle}>Name</label><input style={inputStyle} value={editProduct.name} onChange={e => setEditProduct({ ...editProduct, name: e.target.value })} required /></div>
-                <div style={fg}><label style={labelStyle}>Price</label><input style={inputStyle} type="number" step="0.01" value={editProduct.price} onChange={e => setEditProduct({ ...editProduct, price: e.target.value })} required /></div>
-                <div style={fg}><label style={labelStyle}>Original Price (optional)</label><input style={inputStyle} type="number" step="0.01" placeholder="Leave blank if none" value={editProduct.original_price} onChange={e => setEditProduct({ ...editProduct, original_price: e.target.value })} /></div>
-                <div style={fg}><label style={labelStyle}>Barcode</label><input style={inputStyle} value={editProduct.barcode || ''} onChange={e => setEditProduct({ ...editProduct, barcode: e.target.value })} /></div>
-                <div style={fg}>
-                  <label style={labelStyle}>Stock Status</label>
-                  <select style={inputStyle} value={editProduct.stock_status || 'sufficient'} onChange={e => setEditProduct({ ...editProduct, stock_status: e.target.value })}>
+              <div className="form-grid" style={{ gridTemplateColumns: '1fr 1fr', marginTop: 0 }}>
+                <div><label className="lbl">Barcode</label><input placeholder="EAN / UPC" value={nProduct.barcode} onChange={e => setNProduct({ ...nProduct, barcode: e.target.value })} /></div>
+                <div><label className="lbl">Stock Status</label>
+                  <select value={nProduct.stock_status} onChange={e => setNProduct({ ...nProduct, stock_status: e.target.value })}>
                     <option value="sufficient">Sufficient</option>
                     <option value="low">Low</option>
                     <option value="out_of_stock">Out of Stock</option>
                   </select>
                 </div>
-                <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end', marginTop: '1rem' }}>
-                  <button type="button" style={cancelBtn} onClick={() => setEditProduct(null)}>Cancel</button>
-                  <button type="submit">Save Changes</button>
-                </div>
-              </form>
-            </Modal>
-          )}
-        </section>
-      )}
-
-      {/* ── TAGS ── */}
-      {activeTab === 'tags' && (
-        <section>
-          <div className="card">
-            <h3>Bind New ESL Tag</h3>
-            <form onSubmit={addTag}>
-              <div className="form-grid" style={{ gridTemplateColumns: '1fr 1fr 1fr 1fr' }}>
-                <div><label style={labelStyle}>MAC Address</label><input placeholder="AA:BB:CC:DD:EE:FF" value={newTag.mac_address} onChange={e => setNewTag({ ...newTag, mac_address: e.target.value })} required /></div>
-                <div>
-                  <label style={labelStyle}>Gateway</label>
-                  <select style={inputStyle} value={newTag.gateway_id} onChange={e => setNewTag({ ...newTag, gateway_id: e.target.value })} required>
-                    <option value="">Select Gateway</option>
-                    {gateways.map(gw => <option key={gw.id} value={gw.id}>{gw.name} ({gw.status})</option>)}
-                  </select>
-                </div>
-                <div>
-                  <label style={labelStyle}>Product (Optional)</label>
-                  <select style={inputStyle} value={newTag.product_id} onChange={e => setNewTag({ ...newTag, product_id: e.target.value })}>
-                    <option value="">No Product</option>
-                    {products.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-                  </select>
-                </div>
-                <div>
-                  <label style={labelStyle}>Screen Size / Color</label>
-                  <div style={{ display: 'flex', gap: '0.5rem' }}>
-                    <input placeholder="e.g. 2.9" value={newTag.screen_size} onChange={e => setNewTag({ ...newTag, screen_size: e.target.value })} required />
-                    <input placeholder="e.g. bwr" value={newTag.color_type} onChange={e => setNewTag({ ...newTag, color_type: e.target.value })} required />
-                  </div>
-                </div>
               </div>
-              <button type="submit"><Plus size={14} style={{ display: 'inline', verticalAlign: 'middle' }} /> Bind Tag</button>
+              <button type="submit" style={{ marginTop: '0.5rem' }}><Plus size={14} />Add Product</button>
             </form>
           </div>
-          <div className="table-container">
+
+          <div className="table-wrap">
             <table>
-              <thead><tr><th>MAC Address</th><th>Product</th><th>Screen</th><th>Gateway</th><th>Battery</th><th>Sync Status</th><th>Actions</th></tr></thead>
+              <thead><tr><th>#</th><th>Name</th><th>Description</th><th>Price</th><th>Orig.</th><th>Barcode</th><th>Stock</th><th>Linked Tags</th><th>Actions</th></tr></thead>
               <tbody>
-                {tags.length === 0
-                  ? <tr><td colSpan="7" style={{ textAlign: 'center', color: '#9ca3af' }}>No tags.</td></tr>
-                  : tags.map(tag => {
-                    const gw = gateways.find(g => g.id === tag.gateway_id);
-                    const pr = products.find(p => p.id === tag.product_id);
+                {products.length === 0
+                  ? <tr className="empty-row"><td colSpan="9">No products yet.</td></tr>
+                  : products.map(p => {
+                    const linked = tags.filter(t => t.product_id === String(p.id)).length;
                     return (
-                      <tr key={tag.mac_address}>
-                        <td style={{ fontFamily: 'monospace', fontSize: '12px', fontWeight: 'bold' }}>{tag.mac_address}</td>
-                        <td>{pr ? pr.name : '—'}</td>
-                        <td>{tag.screen_size}" ({tag.color_type})</td>
-                        <td>{gw ? gw.name : tag.gateway_id}</td>
-                        <td>{tag.battery_voltage ? `${tag.battery_voltage}V` : 'Unknown'}</td>
-                        <td><span className={`status-badge status-${tag.sync_status}`}>{tag.sync_status?.toUpperCase() || 'PENDING'}</span></td>
-                        <td>
-                          <button title="Edit" style={{ marginRight: '0.4rem' }} onClick={() => setEditTag({ ...tag, product_id: tag.product_id || '' })}><Pencil size={14} /></button>
-                          <button title="Refresh" style={{ marginRight: '0.4rem' }} onClick={() => refreshTag(tag.mac_address)}><RefreshCw size={14} /></button>
-                          <button className="danger" onClick={() => deleteTag(tag.mac_address)}><Trash2 size={14} /></button>
-                        </td>
+                      <tr key={p.id}>
+                        <td className="mono">{p.id}</td>
+                        <td><strong>{p.name}</strong></td>
+                        <td style={{ color: '#6b7280', fontSize: '0.85em' }}>{p.description || '—'}</td>
+                        <td><strong>${p.price?.toFixed(2)}</strong></td>
+                        <td>{p.original_price > 0 ? `$${p.original_price.toFixed(2)}` : '—'}</td>
+                        <td className="mono">{p.barcode || '—'}</td>
+                        <td><Badge status={p.stock_status || 'sufficient'} /></td>
+                        <td>{linked}</td>
+                        <td><div className="actions">
+                          <button className="icon-btn" onClick={() => setEditProduct({ ...p, price: String(p.price), original_price: p.original_price > 0 ? String(p.original_price) : '' })}><Pencil size={13} /></button>
+                          <button className="icon-btn danger" onClick={() => deleteProduct(p.id)}><Trash2 size={13} /></button>
+                        </div></td>
                       </tr>
                     );
                   })}
               </tbody>
             </table>
           </div>
-          {editTag && (
-            <Modal title={`Edit Tag — ${editTag.mac_address}`} onClose={() => setEditTag(null)}>
-              <form onSubmit={saveTag}>
-                <div style={fg}>
-                  <label style={labelStyle}>Gateway</label>
-                  <select style={inputStyle} value={editTag.gateway_id} onChange={e => setEditTag({ ...editTag, gateway_id: e.target.value })} required>
-                    <option value="">Select Gateway</option>
-                    {gateways.map(gw => <option key={gw.id} value={gw.id}>{gw.name} ({gw.status})</option>)}
+
+          {editProduct && (
+            <Modal title={`Edit Product #${editProduct.id} — ${editProduct.name}`} onClose={() => setEditProduct(null)}>
+              <form onSubmit={updateProduct}>
+                <Field label="Name"><input value={editProduct.name} onChange={e => setEditProduct({ ...editProduct, name: e.target.value })} required /></Field>
+                <Field label="Description"><input value={editProduct.description || ''} onChange={e => setEditProduct({ ...editProduct, description: e.target.value })} /></Field>
+                <div style={{ display: 'flex', gap: '0.75rem' }}>
+                  <div style={{ flex: 1 }}><Field label="Price"><input type="number" step="0.01" value={editProduct.price} onChange={e => setEditProduct({ ...editProduct, price: e.target.value })} required /></Field></div>
+                  <div style={{ flex: 1 }}><Field label="Original Price"><input type="number" step="0.01" value={editProduct.original_price} onChange={e => setEditProduct({ ...editProduct, original_price: e.target.value })} /></Field></div>
+                </div>
+                <Field label="Barcode"><input value={editProduct.barcode || ''} onChange={e => setEditProduct({ ...editProduct, barcode: e.target.value })} /></Field>
+                <Field label="Stock Status">
+                  <select value={editProduct.stock_status} onChange={e => setEditProduct({ ...editProduct, stock_status: e.target.value })}>
+                    <option value="sufficient">Sufficient</option><option value="low">Low</option><option value="out_of_stock">Out of Stock</option>
+                  </select>
+                </Field>
+                <div className="modal-footer">
+                  <button type="button" className="secondary" onClick={() => setEditProduct(null)}>Cancel</button>
+                  <button type="submit">Save</button>
+                </div>
+              </form>
+            </Modal>
+          )}
+        </section>
+      )}
+
+      {/* ── ESL TAGS ─────────────────────────────────────────────────────────── */}
+      {tab === 'tags' && (
+        <section>
+          <div className="card">
+            <h3>Bind New Tag</h3>
+
+            {/* QR Code URI parser */}
+            <div style={{ marginBottom: '0.9rem', padding: '0.7rem 0.9rem', background: '#f0fdf4', border: '1px solid #86efac', borderRadius: 8 }}>
+              <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center' }}>
+                <QrCode size={18} style={{ color: '#16a34a', flexShrink: 0 }} />
+                <div style={{ flex: 1 }}>
+                  <div style={{ fontSize: '0.75rem', fontWeight: 600, color: '#15803d', marginBottom: 4 }}>掃描 / 貼上 QR Code 內容自動填入</div>
+                  <div style={{ display: 'flex', gap: '0.5rem' }}>
+                    <input
+                      style={{ flex: 1, padding: '4px 8px', border: '1px solid #86efac', borderRadius: 6, fontFamily: 'monospace', fontSize: '0.82rem' }}
+                      placeholder="tasesl://AA:BB:CC:DD:EE:FF/TESL0266BW-T90"
+                      value={qrInput}
+                      onChange={e => {
+                        const v = e.target.value;
+                        setQrInput(v);
+                        const parsed = parseTagQR(v);
+                        if (parsed) {
+                          const matched = eslModels.find(m => m.id === parsed.model);
+                          setNTag(t => ({
+                            ...t,
+                            mac_address: parsed.mac,
+                            esl_model: matched ? matched.id : t.esl_model,
+                          }));
+                        }
+                      }}
+                    />
+                    <button type="button"
+                      style={{ padding: '4px 10px', background: '#2563eb', color: '#fff', border: 'none', borderRadius: 6, fontSize: '0.8rem', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 4 }}
+                      onClick={startQRScan}>
+                      <Camera size={14} />
+                      掃描
+                    </button>
+                    <button type="button"
+                      style={{ padding: '4px 10px', background: '#16a34a', color: '#fff', border: 'none', borderRadius: 6, fontSize: '0.8rem', cursor: 'pointer' }}
+                      onClick={() => { setQrInput(''); setNTag(emptyTag); }}>
+                      清除
+                    </button>
+                  </div>
+                  {qrInput && !parseTagQR(qrInput) && (
+                    <div style={{ fontSize: '0.72rem', color: '#dc2626', marginTop: 3 }}>格式錯誤，請確認為 tasesl://MAC/型號 格式</div>
+                  )}
+                  {qrInput && parseTagQR(qrInput) && (
+                    <div style={{ fontSize: '0.72rem', color: '#16a34a', marginTop: 3 }}>
+                      ✓ MAC: <b>{parseTagQR(qrInput).mac}</b> &nbsp;|&nbsp; 型號: <b>{parseTagQR(qrInput).model}</b>
+                      {!eslModels.find(m => m.id === parseTagQR(qrInput).model) && <span style={{ color: '#f59e0b' }}> （型號未在系統中，請手動選擇）</span>}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <form onSubmit={createTag}>
+              <div className="form-grid" style={{ gridTemplateColumns: '2fr 1fr 2fr 2fr 2fr' }}>
+                <div><label className="lbl">MAC Address *</label><input placeholder="AA:BB:CC:DD:EE:FF" value={nTag.mac_address} onChange={e => setNTag({ ...nTag, mac_address: e.target.value })} required /></div>
+                <div><label className="lbl">Gateway *</label>
+                  <select value={nTag.gateway_id} onChange={e => setNTag({ ...nTag, gateway_id: e.target.value })} required>
+                    <option value="">Select…</option>
+                    {gateways.map(gw => <option key={gw.id} value={gw.id}>{gw.name}</option>)}
                   </select>
                 </div>
-                <div style={fg}>
-                  <label style={labelStyle}>Linked Product</label>
-                  <select style={inputStyle} value={editTag.product_id} onChange={e => setEditTag({ ...editTag, product_id: e.target.value })}>
-                    <option value="">No Product</option>
+                <div><label className="lbl">ESL Model *</label>
+                  <select value={nTag.esl_model} onChange={e => setNTag({ ...nTag, esl_model: e.target.value })} required>
+                    <option value="">Select model…</option>
+                    {eslModels.map(m => <option key={m.id} value={m.id}>{m.id} ({m.width}×{m.height})</option>)}
+                  </select>
+                </div>
+                <div><label className="lbl">Layout *</label>
+                  <select value={nTag.template_id} onChange={e => setNTag({ ...nTag, template_id: e.target.value })} required>
+                    <option value="">Select layout…</option>
+                    {layouts.map(l => <option key={l.id} value={l.id}>{l.name || l.id}</option>)}
+                  </select>
+                </div>
+                <div><label className="lbl">Product</label>
+                  <select value={nTag.product_id} onChange={e => setNTag({ ...nTag, product_id: e.target.value })}>
+                    <option value="">No product</option>
                     {products.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
                   </select>
                 </div>
-                <div style={{ display: 'flex', gap: '0.75rem' }}>
-                  <div style={{ ...fg, flex: 1 }}><label style={labelStyle}>Screen Size (in)</label><input style={inputStyle} value={editTag.screen_size} onChange={e => setEditTag({ ...editTag, screen_size: e.target.value })} required /></div>
-                  <div style={{ ...fg, flex: 1 }}>
-                    <label style={labelStyle}>Color Type</label>
-                    <select style={inputStyle} value={editTag.color_type} onChange={e => setEditTag({ ...editTag, color_type: e.target.value })}>
-                      <option value="bw">BW (Black &amp; White)</option>
-                      <option value="bwr">BWR (Black, White &amp; Red)</option>
-                    </select>
-                  </div>
+              </div>
+              <button type="submit" style={{ marginTop: '0.5rem' }}><Plus size={14} />Bind Tag</button>
+            </form>
+          </div>
+
+          <div className="table-wrap">
+            <table>
+              <thead><tr><th>MAC</th><th>ESL Model</th><th>Layout</th><th>Product</th><th>Gateway</th><th>Battery</th><th>Sync</th><th>Last Heartbeat</th><th>Actions</th></tr></thead>
+              <tbody>
+                {tags.length === 0
+                  ? <tr className="empty-row"><td colSpan="9">No tags yet.</td></tr>
+                  : tags.map(t => {
+                    const gw = gateways.find(g => g.id === t.gateway_id);
+                    const pr = products.find(p => String(p.id) === String(t.product_id));
+                    const ly = layouts.find(l => l.id === t.template_id);
+                    return (
+                      <tr key={t.mac_address}>
+                        <td className="mono" style={{ fontWeight: 600 }}>{t.mac_address}</td>
+                        <td className="mono">{t.esl_model_id || '—'}</td>
+                        <td>{ly ? ly.name || ly.id : t.template_id || '—'}</td>
+                        <td>{pr ? pr.name : '—'}</td>
+                        <td>{gw ? gw.name : '—'}</td>
+                        <td>{t.battery_voltage ? `${t.battery_voltage}V` : '—'}</td>
+                        <td><Badge status={t.sync_status || 'pending'} /></td>
+                        <td style={{ fontSize: '0.8em', color: '#6b7280' }}>{t.last_heartbeat_at ? new Date(t.last_heartbeat_at).toLocaleString() : '—'}</td>
+                        <td><div className="actions">
+                          <button className="icon-btn" title="Edit" onClick={() => setEditTag({ ...t, product_id: t.product_id || '', esl_model: t.esl_model_id || '' })}><Pencil size={13} /></button>
+                          <button className="icon-btn" title="Preview" onClick={() => doTagPreview(t)} disabled={!t.template_id}><Eye size={13} /></button>
+                          <button className="icon-btn" title="Refresh" onClick={() => refreshTag(t.mac_address)}><RefreshCw size={13} /></button>
+                          <button className="icon-btn danger" onClick={() => deleteTag(t.mac_address)}><Trash2 size={13} /></button>
+                        </div></td>
+                      </tr>
+                    );
+                  })}
+              </tbody>
+            </table>
+          </div>
+
+          {editTag && (
+            <Modal title={`Edit Tag — ${editTag.mac_address}`} onClose={() => setEditTag(null)}>
+              <form onSubmit={updateTag}>
+                <Field label="Gateway">
+                  <select value={editTag.gateway_id} onChange={e => setEditTag({ ...editTag, gateway_id: e.target.value })} required>
+                    <option value="">Select…</option>
+                    {gateways.map(gw => <option key={gw.id} value={gw.id}>{gw.name}</option>)}
+                  </select>
+                </Field>
+                <Field label="ESL Model">
+                  <select value={editTag.esl_model} onChange={e => setEditTag({ ...editTag, esl_model: e.target.value })} required>
+                    <option value="">Select model…</option>
+                    {eslModels.map(m => <option key={m.id} value={m.id}>{m.id} ({m.width}×{m.height})</option>)}
+                  </select>
+                </Field>
+                <Field label="Layout">
+                  <select value={editTag.template_id} onChange={e => setEditTag({ ...editTag, template_id: e.target.value })} required>
+                    <option value="">Select layout…</option>
+                    {layouts.map(l => <option key={l.id} value={l.id}>{l.name || l.id}</option>)}
+                  </select>
+                </Field>
+                <Field label="Product">
+                  <select value={editTag.product_id} onChange={e => setEditTag({ ...editTag, product_id: e.target.value })}>
+                    <option value="">No product</option>
+                    {products.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+                  </select>
+                </Field>
+                <div className="modal-footer">
+                  <button type="button" className="secondary" onClick={() => setEditTag(null)}>Cancel</button>
+                  <button type="submit">Save</button>
                 </div>
-                <div style={fg}><label style={labelStyle}>Template ID</label><input style={inputStyle} value={editTag.template_id} onChange={e => setEditTag({ ...editTag, template_id: e.target.value })} /></div>
-                <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end', marginTop: '1rem' }}>
-                  <button type="button" style={cancelBtn} onClick={() => setEditTag(null)}>Cancel</button>
-                  <button type="submit">Save Changes</button>
+              </form>
+            </Modal>
+          )}
+
+          {tagPreview && (
+            <Modal title={`Tag Preview — ${tagPreview.mac}`} onClose={() => setTagPreview(null)}>
+              {tagPreview.loading && <p style={{ textAlign:'center', color:'#6b7280' }}>Rendering…</p>}
+              {tagPreview.error   && <p style={{ color:'#ef4444' }}>{tagPreview.error}</p>}
+              {tagPreview.data && (
+                <div style={{ textAlign:'center' }}>
+                  <p style={{ fontSize:'0.78rem', color:'#6b7280', marginBottom:'0.5rem' }}>
+                    {tagPreview.data.color_mode} — {tagPreview.data.width}×{tagPreview.data.height}
+                  </p>
+                  <img
+                    alt="ESL preview"
+                    src={`data:image/png;base64,${tagPreview.data.data}`}
+                    style={{ imageRendering:'pixelated', maxWidth:'100%', border:'1px solid #d1d5db', borderRadius:6 }}
+                  />
+                </div>
+              )}
+            </Modal>
+          )}
+        </section>
+      )}
+
+      {/* ── LAYOUTS ──────────────────────────────────────────────────────────── */}
+      {tab === 'layouts' && (
+        <section>
+          {/* Font management inline */}
+          <div className="card">
+            <h3>Font Management</h3>
+            <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap' }}>
+              <label style={{ cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '0.4rem', padding: '0.45rem 0.9rem', background: '#10b981', color: '#fff', borderRadius: 6, fontSize: '0.875rem', fontWeight: 500 }}>
+                <Upload size={14} /> Upload Font
+                <input type="file" accept=".ttf,.otf" onChange={uploadFont} style={{ display: 'none' }} />
+              </label>
+              <span style={{ fontSize: '0.8rem', color: '#6b7280' }}>.ttf / .otf</span>
+              {fontNames.map(f => (
+                <span key={f} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', background: '#f3f4f6', padding: '0.3rem 0.6rem', borderRadius: 4, fontSize: '0.82rem' }}>
+                  <FileText size={13} />{f}
+                  <button className="icon-btn" style={{ padding: '1px 3px', border: 'none', background: 'none', color: '#ef4444', cursor: 'pointer' }} onClick={() => deleteFont(f)}><X size={12} /></button>
+                </span>
+              ))}
+            </div>
+          </div>
+
+          <div className="card">
+            <h3>Create Layout</h3>
+            <form onSubmit={createLayout}>
+              <div className="form-grid" style={{ gridTemplateColumns: '2fr 1fr 1fr 2fr' }}>
+                <div><label className="lbl">Layout ID *</label><input placeholder="e.g. price-tag-266" value={nLayout.id} onChange={e => setNLayout({ ...nLayout, id: e.target.value })} required /></div>
+                <div><label className="lbl">Name</label><input placeholder="Display name" value={nLayout.name} onChange={e => setNLayout({ ...nLayout, name: e.target.value })} /></div>
+                <div><label className="lbl">Width (px) *</label><input type="number" value={nLayout.width} onChange={e => setNLayout({ ...nLayout, width: e.target.value })} required /></div>
+                <div><label className="lbl">Height (px) *</label><input type="number" value={nLayout.height} onChange={e => setNLayout({ ...nLayout, height: e.target.value })} required /></div>
+              </div>
+              <div className="form-grid" style={{ gridTemplateColumns: '2fr 1fr', marginTop: 0 }}>
+                <div><label className="lbl">Panel Model (ESL Model ID)</label>
+                  <select value={nLayout.panel_model} onChange={e => setNLayout({ ...nLayout, panel_model: e.target.value, width: String(eslModels.find(m => m.id === e.target.value)?.width || nLayout.width), height: String(eslModels.find(m => m.id === e.target.value)?.height || nLayout.height) })}>
+                    <option value="">Manual entry</option>
+                    {eslModels.map(m => <option key={m.id} value={m.id}>{m.id} ({m.width}×{m.height}, {m.color_mode})</option>)}
+                  </select>
+                </div>
+              </div>
+              <button type="submit" style={{ marginTop: '0.5rem' }}><Plus size={14} />Create Layout</button>
+            </form>
+          </div>
+
+          <div className="table-wrap">
+            <table>
+              <thead><tr><th>ID</th><th>Name</th><th>Resolution</th><th>Panel Model</th><th>Elements</th><th>Actions</th></tr></thead>
+              <tbody>
+                {layouts.length === 0
+                  ? <tr className="empty-row"><td colSpan="6">No layouts yet.</td></tr>
+                  : layouts.map(l => (
+                    <tr key={l.id}>
+                      <td className="mono">{l.id}</td>
+                      <td>{l.name || '—'}</td>
+                      <td className="mono">{l.width} × {l.height}</td>
+                      <td>{l.panel_model || '—'}</td>
+                      <td>{l.layout_config?.length ?? 0}</td>
+                      <td><div className="actions">
+                        <button className="icon-btn" title="Visual Editor" onClick={() => setDesignLayout(l)}><Pencil size={13} /></button>
+                        <button className="icon-btn danger" onClick={() => deleteLayout(l.id)}><Trash2 size={13} /></button>
+                      </div></td>
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+          </div>
+
+          {designLayout && (
+            <Modal title={`Layout Editor — ${designLayout.name || designLayout.id}`} onClose={() => setDesignLayout(null)} wide>
+              <LayoutEditor
+                layout={designLayout}
+                fonts={fontNames}
+                onSave={saveLayout}
+                onCancel={() => setDesignLayout(null)}
+              />
+            </Modal>
+          )}
+        </section>
+      )}
+
+      {/* ── ESL MODELS ───────────────────────────────────────────────────────── */}
+      {tab === 'esl-models' && (
+        <section>
+          <div className="card">
+            <h3>Add ESL Model</h3>
+            <form onSubmit={createModel}>
+              <div className="form-grid" style={{ gridTemplateColumns: '2fr 2fr 1fr 1fr 1fr 1fr' }}>
+                <div><label className="lbl">Model ID *</label><input placeholder="ESL-2.66-BW" value={nModel.id} onChange={e => setNModel({ ...nModel, id: e.target.value })} required /></div>
+                <div><label className="lbl">Name *</label><input placeholder="Display name" value={nModel.name} onChange={e => setNModel({ ...nModel, name: e.target.value })} required /></div>
+                <div><label className="lbl">Width *</label><input type="number" value={nModel.width} onChange={e => setNModel({ ...nModel, width: e.target.value })} required /></div>
+                <div><label className="lbl">Height *</label><input type="number" value={nModel.height} onChange={e => setNModel({ ...nModel, height: e.target.value })} required /></div>
+                <div><label className="lbl">Color Mode *</label>
+                  <select value={nModel.color_mode} onChange={e => setNModel({ ...nModel, color_mode: e.target.value })}>
+                    <option value="BW">BW</option><option value="BWR">BWR</option><option value="BWYR">BWYR</option>
+                  </select>
+                </div>
+                <div><label className="lbl">Panel Size (in)</label><input placeholder="2.66" value={nModel.panel_size} onChange={e => setNModel({ ...nModel, panel_size: e.target.value })} /></div>
+              </div>
+              <button type="submit" style={{ marginTop: '0.5rem' }}><Plus size={14} />Add Model</button>
+            </form>
+          </div>
+
+          <div className="table-wrap">
+            <table>
+              <thead><tr><th>ID</th><th>Name</th><th>Resolution</th><th>Color Mode</th><th>Panel Size</th><th>Actions</th></tr></thead>
+              <tbody>
+                {eslModels.length === 0
+                  ? <tr className="empty-row"><td colSpan="6">No ESL models yet.</td></tr>
+                  : eslModels.map(m => (
+                    <tr key={m.id}>
+                      <td className="mono">{m.id}</td>
+                      <td>{m.name}</td>
+                      <td className="mono">{m.width} × {m.height}</td>
+                      <td><Badge status={m.color_mode} /></td>
+                      <td>{m.panel_size}"</td>
+                      <td><div className="actions">
+                        <button className="icon-btn" onClick={() => setEditModel({ ...m, width: String(m.width), height: String(m.height) })}><Pencil size={13} /></button>
+                        <button className="icon-btn danger" onClick={() => deleteModel(m.id)}><Trash2 size={13} /></button>
+                      </div></td>
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+          </div>
+
+          {editModel && (
+            <Modal title={`Edit ESL Model — ${editModel.id}`} onClose={() => setEditModel(null)}>
+              <form onSubmit={updateModel}>
+                <Field label="Name"><input value={editModel.name} onChange={e => setEditModel({ ...editModel, name: e.target.value })} required /></Field>
+                <div style={{ display: 'flex', gap: '0.75rem' }}>
+                  <div style={{ flex: 1 }}><Field label="Width"><input type="number" value={editModel.width} onChange={e => setEditModel({ ...editModel, width: e.target.value })} required /></Field></div>
+                  <div style={{ flex: 1 }}><Field label="Height"><input type="number" value={editModel.height} onChange={e => setEditModel({ ...editModel, height: e.target.value })} required /></Field></div>
+                </div>
+                <Field label="Color Mode">
+                  <select value={editModel.color_mode} onChange={e => setEditModel({ ...editModel, color_mode: e.target.value })}>
+                    <option value="BW">BW</option><option value="BWR">BWR</option><option value="BWYR">BWYR</option>
+                  </select>
+                </Field>
+                <Field label="Panel Size (inches)"><input value={editModel.panel_size} onChange={e => setEditModel({ ...editModel, panel_size: e.target.value })} /></Field>
+                <div className="modal-footer">
+                  <button type="button" className="secondary" onClick={() => setEditModel(null)}>Cancel</button>
+                  <button type="submit">Save</button>
                 </div>
               </form>
             </Modal>
@@ -390,49 +834,110 @@ export default function App() {
         </section>
       )}
 
-      {/* ── GATEWAYS ── */}
-      {activeTab === 'gateways' && (
+      {/* ── DISCOUNTS ────────────────────────────────────────────────────────── */}
+      {tab === 'discounts' && (
         <section>
           <div className="card">
-            <h3>Register New Gateway</h3>
-            <form onSubmit={addGateway}>
-              <div className="form-grid">
-                <input placeholder="Gateway Name (e.g., Zone A)" value={newGateway.name} onChange={e => setNewGateway({ ...newGateway, name: e.target.value })} required />
-                <input placeholder="IP Address (e.g., 192.168.1.100)" value={newGateway.ip_address} onChange={e => setNewGateway({ ...newGateway, ip_address: e.target.value })} required />
+            <h3>Add Discount Pattern</h3>
+            <form onSubmit={createDiscount}>
+              <div className="form-grid" style={{ gridTemplateColumns: '1fr 1fr 2fr' }}>
+                <div><label className="lbl">ID *</label><input placeholder="e.g. SUMMER2026" value={nDiscount.id} onChange={e => setNDiscount({ ...nDiscount, id: e.target.value })} required /></div>
+                <div><label className="lbl">Name *</label><input placeholder="Display name" value={nDiscount.name} onChange={e => setNDiscount({ ...nDiscount, name: e.target.value })} required /></div>
+                <div><label className="lbl">Description</label><input placeholder="Optional description" value={nDiscount.description} onChange={e => setNDiscount({ ...nDiscount, description: e.target.value })} /></div>
               </div>
-              <button type="submit"><Plus size={14} style={{ display: 'inline', verticalAlign: 'middle' }} /> Add Gateway</button>
+              <div className="form-grid" style={{ gridTemplateColumns: '1fr 1fr', marginTop: 0 }}>
+                <div><label className="lbl">Pattern Args (JSON)</label><input placeholder='{"rate":0.1}' value={nDiscount.pattern_args} onChange={e => setNDiscount({ ...nDiscount, pattern_args: e.target.value })} /></div>
+                <div><label className="lbl">Timeframe (JSON)</label><input placeholder='{"start":"2026-06-01","end":"2026-06-30"}' value={nDiscount.discount_timeframe} onChange={e => setNDiscount({ ...nDiscount, discount_timeframe: e.target.value })} /></div>
+              </div>
+              <button type="submit" style={{ marginTop: '0.5rem' }}><Plus size={14} />Add Discount</button>
             </form>
           </div>
-          <div className="table-container">
+
+          <div className="table-wrap">
             <table>
-              <thead><tr><th>ID / UUID</th><th>Name</th><th>IP Address</th><th>Status</th><th>Last Seen</th><th>Actions</th></tr></thead>
+              <thead><tr><th>ID</th><th>Name</th><th>Description</th><th>Pattern Args</th><th>Timeframe</th><th>Actions</th></tr></thead>
+              <tbody>
+                {discounts.length === 0
+                  ? <tr className="empty-row"><td colSpan="6">No discount patterns yet.</td></tr>
+                  : discounts.map(d => (
+                    <tr key={d.id}>
+                      <td className="mono">{d.id}</td>
+                      <td><strong>{d.name}</strong></td>
+                      <td style={{ color: '#6b7280', fontSize: '0.85em' }}>{d.description || '—'}</td>
+                      <td className="mono" style={{ fontSize: '0.8em' }}>{d.pattern_args || '—'}</td>
+                      <td className="mono" style={{ fontSize: '0.8em' }}>{d.discount_timeframe || '—'}</td>
+                      <td><div className="actions">
+                        <button className="icon-btn" onClick={() => setEditDiscount({ ...d })}><Pencil size={13} /></button>
+                        <button className="icon-btn danger" onClick={() => deleteDiscount(d.id)}><Trash2 size={13} /></button>
+                      </div></td>
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+          </div>
+
+          {editDiscount && (
+            <Modal title={`Edit Discount — ${editDiscount.id}`} onClose={() => setEditDiscount(null)}>
+              <form onSubmit={updateDiscount}>
+                <Field label="Name"><input value={editDiscount.name} onChange={e => setEditDiscount({ ...editDiscount, name: e.target.value })} required /></Field>
+                <Field label="Description"><input value={editDiscount.description || ''} onChange={e => setEditDiscount({ ...editDiscount, description: e.target.value })} /></Field>
+                <Field label="Pattern Args (JSON)"><input value={editDiscount.pattern_args || ''} onChange={e => setEditDiscount({ ...editDiscount, pattern_args: e.target.value })} /></Field>
+                <Field label="Timeframe (JSON)"><input value={editDiscount.discount_timeframe || ''} onChange={e => setEditDiscount({ ...editDiscount, discount_timeframe: e.target.value })} /></Field>
+                <div className="modal-footer">
+                  <button type="button" className="secondary" onClick={() => setEditDiscount(null)}>Cancel</button>
+                  <button type="submit">Save</button>
+                </div>
+              </form>
+            </Modal>
+          )}
+        </section>
+      )}
+
+      {/* ── GATEWAYS ─────────────────────────────────────────────────────────── */}
+      {tab === 'gateways' && (
+        <section>
+          <div className="card">
+            <h3>Register Gateway</h3>
+            <form onSubmit={createGateway}>
+              <div className="form-grid">
+                <div><label className="lbl">Name *</label><input placeholder="Zone A" value={nGateway.name} onChange={e => setNGateway({ ...nGateway, name: e.target.value })} required /></div>
+                <div><label className="lbl">IP Address *</label><input placeholder="192.168.1.100" value={nGateway.ip_address} onChange={e => setNGateway({ ...nGateway, ip_address: e.target.value })} required /></div>
+              </div>
+              <button type="submit" style={{ marginTop: '0.5rem' }}><Plus size={14} />Add Gateway</button>
+            </form>
+          </div>
+
+          <div className="table-wrap">
+            <table>
+              <thead><tr><th>UUID</th><th>Name</th><th>IP</th><th>Status</th><th>Last Seen</th><th>Actions</th></tr></thead>
               <tbody>
                 {gateways.length === 0
-                  ? <tr><td colSpan="6" style={{ textAlign: 'center', color: '#9ca3af' }}>No gateways.</td></tr>
+                  ? <tr className="empty-row"><td colSpan="6">No gateways yet.</td></tr>
                   : gateways.map(gw => (
                     <tr key={gw.id}>
-                      <td style={{ fontFamily: 'monospace', fontSize: '12px' }}>{gw.id}</td>
-                      <td>{gw.name}</td>
-                      <td>{gw.ip_address}</td>
-                      <td><span className={`status-badge status-${gw.status}`}>{gw.status === 'online' ? 'Online' : 'Offline'}</span></td>
-                      <td>{gw.last_seen_at ? new Date(gw.last_seen_at).toLocaleString() : 'Never'}</td>
-                      <td>
-                        <button title="Edit" style={{ marginRight: '0.4rem' }} onClick={() => setEditGateway({ ...gw })}><Pencil size={14} /></button>
-                        <button className="danger" onClick={() => deleteGateway(gw.id)}><Trash2 size={14} /></button>
-                      </td>
+                      <td className="mono" style={{ fontSize: '11px' }}>{gw.id}</td>
+                      <td><strong>{gw.name}</strong></td>
+                      <td className="mono">{gw.ip_address}</td>
+                      <td><Badge status={gw.status} /></td>
+                      <td style={{ fontSize: '0.82em', color: '#6b7280' }}>{gw.last_seen_at ? new Date(gw.last_seen_at).toLocaleString() : 'Never'}</td>
+                      <td><div className="actions">
+                        <button className="icon-btn" onClick={() => setEditGateway({ ...gw })}><Pencil size={13} /></button>
+                        <button className="icon-btn danger" onClick={() => deleteGateway(gw.id)}><Trash2 size={13} /></button>
+                      </div></td>
                     </tr>
                   ))}
               </tbody>
             </table>
           </div>
+
           {editGateway && (
             <Modal title={`Edit Gateway — ${editGateway.id}`} onClose={() => setEditGateway(null)}>
-              <form onSubmit={saveGateway}>
-                <div style={fg}><label style={labelStyle}>Name</label><input style={inputStyle} value={editGateway.name} onChange={e => setEditGateway({ ...editGateway, name: e.target.value })} required /></div>
-                <div style={fg}><label style={labelStyle}>IP Address</label><input style={inputStyle} value={editGateway.ip_address} onChange={e => setEditGateway({ ...editGateway, ip_address: e.target.value })} required /></div>
-                <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end', marginTop: '1rem' }}>
-                  <button type="button" style={cancelBtn} onClick={() => setEditGateway(null)}>Cancel</button>
-                  <button type="submit">Save Changes</button>
+              <form onSubmit={updateGateway}>
+                <Field label="Name"><input value={editGateway.name} onChange={e => setEditGateway({ ...editGateway, name: e.target.value })} required /></Field>
+                <Field label="IP Address"><input value={editGateway.ip_address} onChange={e => setEditGateway({ ...editGateway, ip_address: e.target.value })} required /></Field>
+                <div className="modal-footer">
+                  <button type="button" className="secondary" onClick={() => setEditGateway(null)}>Cancel</button>
+                  <button type="submit">Save</button>
                 </div>
               </form>
             </Modal>
@@ -440,175 +945,111 @@ export default function App() {
         </section>
       )}
 
-      {/* ── TEMPLATES ── */}
-      {activeTab === 'templates' && (
-        <section>
-          <div className="card">
-            <h3>Create New Template</h3>
-            <form onSubmit={addTemplate}>
-              <div className="form-grid" style={{ gridTemplateColumns: '2fr 1fr 1fr 1.5fr' }}>
-                <div><label style={labelStyle}>Template Name</label><input placeholder="e.g., 2.9inch BW Standard" value={newTemplate.name} onChange={e => setNewTemplate({ ...newTemplate, name: e.target.value })} required /></div>
-                <div><label style={labelStyle}>Width (px)</label><input type="number" placeholder="296" value={newTemplate.width} onChange={e => setNewTemplate({ ...newTemplate, width: e.target.value })} required /></div>
-                <div><label style={labelStyle}>Height (px)</label><input type="number" placeholder="152" value={newTemplate.height} onChange={e => setNewTemplate({ ...newTemplate, height: e.target.value })} required /></div>
-                <div>
-                  <label style={labelStyle}>Color Mode</label>
-                  <select style={inputStyle} value={newTemplate.color_mode} onChange={e => setNewTemplate({ ...newTemplate, color_mode: e.target.value })} required>
-                    <option value="BW">BW (Black & White)</option>
-                    <option value="BWR">BWR (Black, White & Red)</option>
-                    <option value="BYWR">BYWR (Black, Yellow, White & Red)</option>
-                  </select>
-                </div>
-              </div>
-              <div className="form-grid" style={{ gridTemplateColumns: '1fr 1fr' }}>
-                <div><label style={labelStyle}>Panel Model (Optional)</label><input placeholder="e.g., GDEW029Z10" value={newTemplate.panel_model} onChange={e => setNewTemplate({ ...newTemplate, panel_model: e.target.value })} /></div>
-                <div>
-                  <label style={labelStyle}>Font Family</label>
-                  <select style={inputStyle} value={newTemplate.font_family} onChange={e => setNewTemplate({ ...newTemplate, font_family: e.target.value })}>
-                    {fonts.map(f => <option key={f} value={f}>{f}</option>)}
-                  </select>
-                </div>
-              </div>
-              <button type="submit"><Plus size={14} style={{ display: 'inline', verticalAlign: 'middle' }} /> Create Template</button>
-            </form>
-          </div>
-
-          <div className="card" style={{ marginTop: '1rem' }}>
-            <h3 style={{ marginBottom: '0.75rem' }}>Font Management</h3>
-            <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', marginBottom: '1rem' }}>
-              <label htmlFor="fontUpload" style={{ 
-                display: 'inline-flex', 
-                alignItems: 'center', 
-                gap: '0.4rem', 
-                padding: '0.5rem 1rem', 
-                background: '#10b981', 
-                color: '#fff', 
-                borderRadius: '4px', 
+      {/* QR Scanner Modal */}
+      {qrScanning && (
+        <div className="modal-overlay" onClick={stopQRScan}>
+          <div 
+            onClick={e => e.stopPropagation()} 
+            style={{ 
+              background: '#000', 
+              borderRadius: 12, 
+              overflow: 'hidden', 
+              maxWidth: '90vw', 
+              maxHeight: '90vh',
+              position: 'relative',
+              display: 'flex',
+              flexDirection: 'column'
+            }}
+          >
+            <button 
+              onClick={stopQRScan}
+              style={{
+                position: 'absolute',
+                top: 12,
+                right: 12,
+                zIndex: 10,
+                background: 'rgba(0,0,0,0.7)',
+                color: '#fff',
+                border: 'none',
+                borderRadius: 8,
+                width: 40,
+                height: 40,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
                 cursor: 'pointer',
-                fontSize: '0.875rem',
-                fontWeight: 500
-              }}>
-                <Upload size={14} /> Upload Font
-                <input id="fontUpload" type="file" accept=".ttf,.otf" onChange={uploadFont} style={{ display: 'none' }} />
-              </label>
-              <span style={{ fontSize: '0.8rem', color: '#6b7280' }}>Supported: .ttf, .otf</span>
-            </div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
-              {fonts.length === 0 
-                ? <p style={{ color: '#9ca3af', fontSize: '0.875rem' }}>No fonts available</p>
-                : fonts.map(font => (
-                    <div key={font} style={{ 
-                      display: 'flex', 
-                      alignItems: 'center', 
-                      gap: '0.5rem', 
-                      padding: '0.5rem 0.75rem', 
-                      background: '#f3f4f6', 
-                      borderRadius: '4px',
-                      fontSize: '0.875rem'
-                    }}>
-                      <FileText size={14} />
-                      <span>{font}</span>
-                      {font !== 'NotoSansSC-Regular.ttf' && (
-                        <button 
-                          onClick={() => deleteFont(font)} 
-                          style={{ 
-                            background: 'transparent', 
-                            border: 'none', 
-                            color: '#ef4444', 
-                            cursor: 'pointer', 
-                            padding: '2px',
-                            display: 'flex',
-                            alignItems: 'center'
-                          }}
-                          title="Delete font"
-                        >
-                          <X size={14} />
-                        </button>
-                      )}
-                    </div>
-                  ))
-              }
-            </div>
-          </div>
+                backdropFilter: 'blur(4px)'
+              }}
+            >
+              <X size={24} />
+            </button>
 
-          <div className="table-container" style={{ marginTop: '1rem' }}>
-            <table>
-              <thead><tr><th>Name</th><th>Dimensions</th><th>Color Mode</th><th>Panel Model</th><th>Font</th><th>Created</th><th>Actions</th></tr></thead>
-              <tbody>
-                {templates.length === 0
-                  ? <tr><td colSpan="7" style={{ textAlign: 'center', color: '#9ca3af' }}>No templates.</td></tr>
-                  : templates.map(t => (
-                    <tr key={t.id}>
-                      <td><strong>{t.name}</strong></td>
-                      <td>{t.width} × {t.height}</td>
-                      <td><span style={{ 
-                        padding: '0.25rem 0.5rem', 
-                        background: t.color_mode === 'BW' ? '#e5e7eb' : (t.color_mode === 'BWR' ? '#fecaca' : '#fef3c7'), 
-                        borderRadius: '4px', 
-                        fontSize: '0.75rem',
-                        fontWeight: 600
-                      }}>{t.color_mode}</span></td>
-                      <td>{t.panel_model || '—'}</td>
-                      <td style={{ fontSize: '0.85rem' }}>{t.font_family}</td>
-                      <td>{new Date(t.created_at).toLocaleDateString()}</td>
-                      <td>
-                        <button title="Design" style={{ marginRight: '0.4rem', background: '#8b5cf6', color: '#fff', border: 'none', padding: '0.35rem 0.5rem', borderRadius: '4px', cursor: 'pointer' }} onClick={() => setDesignTemplate(t)}>
-                          <Edit size={14} />
-                        </button>
-                        <button title="Edit" style={{ marginRight: '0.4rem' }} onClick={() => setEditTemplate({ ...t, width: String(t.width), height: String(t.height) })}>
-                          <Pencil size={14} />
-                        </button>
-                        <button className="danger" onClick={() => deleteTemplate(t.id)}><Trash2 size={14} /></button>
-                      </td>
-                    </tr>
-                  ))}
-              </tbody>
-            </table>
-          </div>
-
-          {editTemplate && !designTemplate && (
-            <Modal title={`Edit Template — ${editTemplate.name}`} onClose={() => setEditTemplate(null)}>
-              <form onSubmit={(e) => { e.preventDefault(); saveTemplate(editTemplate); }}>
-                <div style={fg}><label style={labelStyle}>Name</label><input style={inputStyle} value={editTemplate.name} onChange={e => setEditTemplate({ ...editTemplate, name: e.target.value })} required /></div>
-                <div style={{ display: 'flex', gap: '0.75rem' }}>
-                  <div style={{ ...fg, flex: 1 }}><label style={labelStyle}>Width (px)</label><input style={inputStyle} type="number" value={editTemplate.width} onChange={e => setEditTemplate({ ...editTemplate, width: e.target.value })} required /></div>
-                  <div style={{ ...fg, flex: 1 }}><label style={labelStyle}>Height (px)</label><input style={inputStyle} type="number" value={editTemplate.height} onChange={e => setEditTemplate({ ...editTemplate, height: e.target.value })} required /></div>
-                </div>
-                <div style={fg}>
-                  <label style={labelStyle}>Color Mode</label>
-                  <select style={inputStyle} value={editTemplate.color_mode} onChange={e => setEditTemplate({ ...editTemplate, color_mode: e.target.value })}>
-                    <option value="BW">BW (Black & White)</option>
-                    <option value="BWR">BWR (Black, White & Red)</option>
-                    <option value="BYWR">BYWR (Black, Yellow, White & Red)</option>
-                  </select>
-                </div>
-                <div style={fg}><label style={labelStyle}>Panel Model</label><input style={inputStyle} value={editTemplate.panel_model} onChange={e => setEditTemplate({ ...editTemplate, panel_model: e.target.value })} /></div>
-                <div style={fg}>
-                  <label style={labelStyle}>Font Family</label>
-                  <select style={inputStyle} value={editTemplate.font_family} onChange={e => setEditTemplate({ ...editTemplate, font_family: e.target.value })}>
-                    {fonts.map(f => <option key={f} value={f}>{f}</option>)}
-                  </select>
-                </div>
-                <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end', marginTop: '1rem' }}>
-                  <button type="button" style={cancelBtn} onClick={() => setEditTemplate(null)}>Cancel</button>
-                  <button type="submit">Save Changes</button>
-                </div>
-              </form>
-            </Modal>
-          )}
-
-          {designTemplate && (
-            <Modal title={`Design Template — ${designTemplate.name}`} onClose={() => setDesignTemplate(null)}>
-              <div style={{ width: '90vw', maxWidth: '1400px' }}>
-                <TemplateEditor 
-                  template={designTemplate} 
-                  fonts={fonts}
-                  onSave={saveTemplate}
-                  onCancel={() => setDesignTemplate(null)}
-                />
+            <div style={{ position: 'relative', background: '#000', minHeight: 400, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <video 
+                ref={videoRef} 
+                style={{ 
+                  maxWidth: '100%',
+                  maxHeight: '80vh',
+                  display: 'block',
+                  objectFit: 'contain'
+                }} 
+                playsInline 
+                autoPlay
+                muted
+              />
+              <canvas ref={canvasRef} style={{ display: 'none' }} />
+              
+              <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.5)', pointerEvents: 'none' }}>
+                <div style={{ 
+                  position: 'absolute', 
+                  top: '50%', 
+                  left: '50%', 
+                  width: 280, 
+                  height: 280, 
+                  transform: 'translate(-50%, -50%)', 
+                  boxShadow: '0 0 0 9999px rgba(0,0,0,0.6)',
+                  borderRadius: 12
+                }} />
               </div>
-            </Modal>
-          )}
-        </section>
+              
+              <div style={{ position: 'absolute', top: '50%', left: '50%', width: 280, height: 280, transform: 'translate(-50%, -50%)', pointerEvents: 'none' }}>
+                <div style={{ position: 'absolute', top: -4, left: -4, width: 40, height: 40, borderTop: '6px solid #22c55e', borderLeft: '6px solid #22c55e', borderRadius: '8px 0 0 0' }} />
+                <div style={{ position: 'absolute', top: -4, right: -4, width: 40, height: 40, borderTop: '6px solid #22c55e', borderRight: '6px solid #22c55e', borderRadius: '0 8px 0 0' }} />
+                <div style={{ position: 'absolute', bottom: -4, left: -4, width: 40, height: 40, borderBottom: '6px solid #22c55e', borderLeft: '6px solid #22c55e', borderRadius: '0 0 0 8px' }} />
+                <div style={{ position: 'absolute', bottom: -4, right: -4, width: 40, height: 40, borderBottom: '6px solid #22c55e', borderRight: '6px solid #22c55e', borderRadius: '0 0 8px 0' }} />
+                <div style={{ 
+                  position: 'absolute', 
+                  top: 0, 
+                  left: 0, 
+                  right: 0, 
+                  height: 3, 
+                  background: 'linear-gradient(90deg, transparent, #22c55e, transparent)', 
+                  animation: 'scan 2s ease-in-out infinite',
+                  boxShadow: '0 0 10px rgba(34, 197, 94, 0.9)'
+                }} />
+              </div>
+              
+              <div style={{ 
+                position: 'absolute', 
+                bottom: 20, 
+                left: 20, 
+                right: 20, 
+                background: 'rgba(0,0,0,0.85)', 
+                color: '#fff', 
+                padding: '12px 16px', 
+                borderRadius: 8, 
+                fontSize: '1rem', 
+                textAlign: 'center',
+                fontWeight: 500,
+                backdropFilter: 'blur(8px)',
+                border: '1px solid rgba(34, 197, 94, 0.3)'
+              }}>
+                <Camera size={20} style={{ verticalAlign: 'middle', marginRight: 8 }} />
+                將 QR Code 對準綠色框內進行掃描
+              </div>
+            </div>
+          </div>
+        </div>
       )}
     </>
   );

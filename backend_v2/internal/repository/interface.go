@@ -64,6 +64,8 @@ type TagRepository interface {
 	GetByGatewayID(gatewayID string) ([]models.Tag, error)
 	// 商品價格變動時，查出所有需更新的標籤（內部批次用，不分頁）
 	GetByProductID(productID string) ([]models.Tag, error)
+	GetPendingTags() ([]models.Tag, error)
+	UpdateSyncStatus(mac string, status string) error
 }
 
 type ProductRepository interface {

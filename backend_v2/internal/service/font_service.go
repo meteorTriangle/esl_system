@@ -21,6 +21,9 @@ func (s *FontService) List() ([]dto.FontInfo, error) {
 		return nil, err
 	}
 	var infos []dto.FontInfo
+	if infos == nil {
+		infos = []dto.FontInfo{}
+	}
 	for _, name := range names {
 		path, err := s.repo.GetPath(name)
 		if err != nil {

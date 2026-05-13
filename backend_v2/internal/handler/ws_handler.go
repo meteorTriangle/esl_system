@@ -37,10 +37,10 @@ func (h *WSHandler) Handle(c *gin.Context) {
 	defer h.wsManager.Unregister(gatewayID)
 
 	for {
-		_, _, err := conn.ReadMessage()
+		_, msg, err := conn.ReadMessage()
 		if err != nil {
 			break
 		}
-		// Phase 9: 解析二進位協定 (ACK/Pong 等)
+		h.wsManager.HandleIncoming(gatewayID, msg)
 	}
 }

@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"encoding/base64"
 	"net/http"
 
 	"esl_backend/internal/models"
@@ -66,7 +67,28 @@ func (h *LayoutHandler) Delete(c *gin.Context) {
 	c.Status(http.StatusNoContent)
 }
 
-// Preview 預覽 Layout 渲染結果（Phase 9 渲染引擎完成後實作）
+// Preview renders a layout and returns a PNG image encoded as base64.
+// Body (optional): { "color_mode": "BW", "data": {"product_name": "...", ...} }
 func (h *LayoutHandler) Preview(c *gin.Context) {
-	c.JSON(http.StatusNotImplemented, dto.ErrorResponse{Code: 501, Message: "render engine not yet implemented (Phase 9)"})
+	var req dto.LayoutPreviewRequest
+	_ = c.ShouldBindJSON(&req)
+
+	colorMode := ""
+	if req.ColorMode != nil {
+		colorMode = *req.ColorMode
+	}
+
+	pngData, w, h2, cm, err := h.svc.PreviewPNG(c.Param("id"), req.Data, colorMode, req.LayoutConfig)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, dto.ErrorResponse{Code: 500, Message: err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"color_mode": cm,
+		"width":      w,
+		"height":     h2,
+		"mime":       "image/png",
+		"data":       base64.StdEncoding.EncodeToString(pngData),
+	})
 }
