@@ -1,0 +1,77 @@
+<svg viewBox="0 0 900 300" xmlns="http://www.w3.org/2000/svg">
+  <!-- 背景 -->
+  <rect width="900" height="300" fill="#f8fafc"/>
+  
+  <!-- 標題 -->
+  <text x="450" y="25" text-anchor="middle" font-size="16" font-weight="bold" fill="#1e293b">
+    標籤喚醒時序圖（10 秒週期）
+  </text>
+  
+  <!-- 時間軸 -->
+  <line x1="50" y1="80" x2="850" y2="80" stroke="#64748b" stroke-width="3"/>
+  
+  <!-- 時間標記 -->
+  <g>
+    <line x1="50" y1="75" x2="50" y2="85" stroke="#1e293b" stroke-width="2"/>
+    <text x="50" y="100" text-anchor="middle" font-size="12" font-weight="bold" fill="#1e293b">T0</text>
+    
+    <line x1="250" y1="75" x2="250" y2="85" stroke="#1e293b" stroke-width="2"/>
+    <text x="250" y="100" text-anchor="middle" font-size="12" font-weight="bold" fill="#1e293b">T2.5s</text>
+    
+    <line x1="650" y1="75" x2="650" y2="85" stroke="#1e293b" stroke-width="2"/>
+    <text x="650" y="100" text-anchor="middle" font-size="12" font-weight="bold" fill="#1e293b">T7.5s</text>
+    
+    <line x1="850" y1="75" x2="850" y2="85" stroke="#1e293b" stroke-width="2"/>
+    <text x="850" y="100" text-anchor="middle" font-size="12" font-weight="bold" fill="#1e293b">T10s</text>
+  </g>
+  
+  <!-- 喚醒階段 -->
+  <rect x="50" y="120" width="200" height="60" fill="#dbeafe" stroke="#2563eb" stroke-width="2" rx="5"/>
+  <text x="150" y="145" text-anchor="middle" font-size="13" font-weight="bold" fill="#1e40af">喚醒</text>
+  <text x="150" y="165" text-anchor="middle" font-size="11" fill="#3b82f6">監聽 A 階段調度廣播</text>
+  
+  <!-- 條件判斷 -->
+  <g>
+    <path d="M 250 150 L 300 120 L 400 120 L 450 150 L 400 180 L 300 180 Z" 
+          fill="#fef3c7" stroke="#f59e0b" stroke-width="2"/>
+    <text x="350" y="145" text-anchor="middle" font-size="11" font-weight="bold" fill="#d97706">有分配</text>
+    <text x="350" y="165" text-anchor="middle" font-size="11" fill="#d97706">Subevent?</text>
+  </g>
+  
+  <!-- 保持喚醒路徑 -->
+  <g>
+    <line x1="450" y1="130" x2="550" y2="130" stroke="#16a34a" stroke-width="2" marker-end="url(#arrowGreen)"/>
+    <text x="500" y="120" text-anchor="middle" font-size="10" fill="#15803d">是</text>
+    <rect x="550" y="110" width="100" height="50" fill="#dcfce7" stroke="#16a34a" stroke-width="2" rx="5"/>
+    <text x="600" y="135" text-anchor="middle" font-size="11" font-weight="bold" fill="#15803d">保持喚醒</text>
+    <text x="600" y="150" text-anchor="middle" font-size="9" fill="#22c55e">接收資料</text>
+  </g>
+  
+  <!-- Deep Sleep 路徑 -->
+  <g>
+    <line x1="350" y1="180" x2="350" y2="230" stroke="#ef4444" stroke-width="2" marker-end="url(#arrowRed)"/>
+    <text x="365" y="205" font-size="10" fill="#dc2626">否</text>
+    <rect x="300" y="230" width="100" height="40" fill="#fee2e2" stroke="#ef4444" stroke-width="2" rx="5"/>
+    <text x="350" y="255" text-anchor="middle" font-size="11" font-weight="bold" fill="#dc2626">Deep Sleep</text>
+  </g>
+  
+  <!-- 回報階段 -->
+  <rect x="650" y="120" width="150" height="60" fill="#fef3c7" stroke="#f59e0b" stroke-width="2" rx="5"/>
+  <text x="725" y="145" text-anchor="middle" font-size="11" font-weight="bold" fill="#d97706">回報狀態</text>
+  <text x="725" y="165" text-anchor="middle" font-size="9" fill="#f59e0b">(每 6～12 週期一次)</text>
+  
+  <!-- 返回 Deep Sleep -->
+  <rect x="750" y="230" width="100" height="40" fill="#fee2e2" stroke="#ef4444" stroke-width="2" rx="5"/>
+  <text x="800" y="255" text-anchor="middle" font-size="11" font-weight="bold" fill="#dc2626">Deep Sleep</text>
+  <line x1="800" y1="180" x2="800" y2="230" stroke="#ef4444" stroke-width="2" marker-end="url(#arrowRed)"/>
+  
+  <!-- 箭頭定義 -->
+  <defs>
+    <marker id="arrowGreen" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <polygon points="0 0, 10 3, 0 6" fill="#16a34a"/>
+    </marker>
+    <marker id="arrowRed" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <polygon points="0 0, 10 3, 0 6" fill="#ef4444"/>
+    </marker>
+  </defs>
+</svg>

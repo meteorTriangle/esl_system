@@ -23,16 +23,23 @@ func (s *TagService) GetByMAC(mac string) (*models.Tag, error) {
 	return s.tagRepo.GetByMAC(mac)
 }
 
+// Create upserts a tag: if a tag with the same MAC already exists it is
+// overwritten (all fields replaced), otherwise a new record is created.
 func (s *TagService) Create(req *dto.CreateTagRequest) (*models.Tag, error) {
-	tag := &models.Tag{
-		MacAddress: req.MacAddress,
-		GatewayID:  req.GatewayID,
-		TemplateID: req.TemplateID,
-		EslModel:   req.ESLModel,
-		SyncStatus: "pending",
-	}
-	if req.ProductID != "" {
-		tag.ProductID = &req.ProductID
+        tag := &models.Tag{
+                MacAddress: req.MacAddress,
+                GatewayID:  req.GatewayID,
+                TemplateID: req.TemplateID,
+                EslModel:   req.ESLModel,
+                SyncStatus: "pending",
+        }
+        if req.ProductID != "" {
+                tag.ProductID = &req.ProductID
+        }
+
+	// If the MAC already exists, overwrite it instead of returning an error.
+	if _, err := s.tagRepo.GetByMAC(req.MacAddress); err == nil {
+		return tag, s.tagRepo.Update(tag)
 	}
 	return tag, s.tagRepo.Create(tag)
 }

@@ -1,0 +1,180 @@
+<svg viewBox="0 0 900 600" xmlns="http://www.w3.org/2000/svg">
+  <!-- 背景 -->
+  <rect width="900" height="600" fill="#f8fafc"/>
+  
+  <!-- 標題 -->
+  <text x="450" y="30" text-anchor="middle" font-size="18" font-weight="bold" fill="#1e293b">
+    單次更新功耗分布 (2.66" BW 標籤)
+  </text>
+  <text x="450" y="50" text-anchor="middle" font-size="13" fill="#64748b">
+    Phase 2 - 流水線優化版本
+  </text>
+  
+  <!-- 時間軸 -->
+  <line x1="50" y1="100" x2="850" y2="100" stroke="#94a3b8" stroke-width="2"/>
+  
+  <!-- 時間標記 -->
+  <text x="50" y="90" text-anchor="middle" font-size="10" fill="#475569">0s</text>
+  <text x="200" y="90" text-anchor="middle" font-size="10" fill="#475569">2.5s</text>
+  <text x="220" y="90" text-anchor="middle" font-size="10" fill="#475569">2.55s</text>
+  <text x="240" y="90" text-anchor="middle" font-size="10" fill="#475569">2.56s</text>
+  <text x="260" y="90" text-anchor="middle" font-size="10" fill="#475569">2.61s</text>
+  <text x="850" y="90" text-anchor="middle" font-size="10" fill="#475569">10.6s</text>
+  
+  <!-- 1. BLE PaWR Sync -->
+  <g>
+    <rect x="50" y="110" width="150" height="60" fill="#dbeafe" stroke="#2563eb" stroke-width="2" rx="5"/>
+    <text x="125" y="135" text-anchor="middle" font-size="12" font-weight="bold" fill="#1e40af">
+      BLE PaWR Sync
+    </text>
+    <text x="125" y="155" text-anchor="middle" font-size="11" fill="#3b82f6">
+      2.5s @ 500µA
+    </text>
+  </g>
+  
+  <!-- 2. 協定切換 -->
+  <g>
+    <rect x="205" y="110" width="15" height="60" fill="#fbbf24" stroke="#f59e0b" stroke-width="2" rx="3"/>
+    <text x="212" y="145" text-anchor="middle" font-size="9" fill="#78350f" transform="rotate(-90 212 145)">
+      切換 50ms
+    </text>
+  </g>
+  
+  <!-- 3. 高速接收 + 並行解密 -->
+  <g>
+    <rect x="225" y="110" width="15" height="60" fill="#10b981" stroke="#059669" stroke-width="2" rx="3"/>
+    <text x="232" y="145" text-anchor="middle" font-size="9" fill="white" transform="rotate(-90 232 145)">
+      RX 13ms
+    </text>
+  </g>
+  
+  <!-- 4. Flash 寫入 -->
+  <g>
+    <rect x="245" y="110" width="15" height="60" fill="#f97316" stroke="#ea580c" stroke-width="2" rx="3"/>
+    <text x="252" y="145" text-anchor="middle" font-size="9" fill="white" transform="rotate(-90 252 145)">
+      Flash 50ms
+    </text>
+  </g>
+  
+  <!-- 5. E-paper 刷新 -->
+  <g>
+    <rect x="265" y="110" width="585" height="60" fill="#fecaca" stroke="#dc2626" stroke-width="2" rx="5"/>
+    <text x="557" y="135" text-anchor="middle" font-size="12" font-weight="bold" fill="#991b1b">
+      E-paper 全刷新
+    </text>
+    <text x="557" y="155" text-anchor="middle" font-size="11" fill="#dc2626">
+      8s @ 1mA
+    </text>
+  </g>
+  
+  <!-- 功耗詳細表格 -->
+  <g>
+    <rect x="50" y="200" width="800" height="320" fill="white" stroke="#cbd5e1" stroke-width="2" rx="8"/>
+    
+    <text x="450" y="230" text-anchor="middle" font-size="15" font-weight="bold" fill="#1e293b">
+      功耗詳細分析
+    </text>
+    
+    <!-- 表頭 -->
+    <rect x="70" y="245" width="180" height="35" fill="#1e293b" stroke="#64748b" stroke-width="1"/>
+    <rect x="250" y="245" width="120" height="35" fill="#1e293b" stroke="#64748b" stroke-width="1"/>
+    <rect x="370" y="245" width="120" height="35" fill="#1e293b" stroke="#64748b" stroke-width="1"/>
+    <rect x="490" y="245" width="160" height="35" fill="#1e293b" stroke="#64748b" stroke-width="1"/>
+    <rect x="650" y="245" width="180" height="35" fill="#1e293b" stroke="#64748b" stroke-width="1"/>
+    
+    <text x="160" y="267" text-anchor="middle" font-size="12" font-weight="bold" fill="white">階段</text>
+    <text x="310" y="267" text-anchor="middle" font-size="12" font-weight="bold" fill="white">時間</text>
+    <text x="430" y="267" text-anchor="middle" font-size="12" font-weight="bold" fill="white">電流</text>
+    <text x="570" y="267" text-anchor="middle" font-size="12" font-weight="bold" fill="white">計算</text>
+    <text x="740" y="267" text-anchor="middle" font-size="12" font-weight="bold" fill="white">電荷消耗 (mAh)</text>
+    
+    <!-- Row 1: BLE PaWR -->
+    <rect x="70" y="280" width="180" height="30" fill="#eff6ff" stroke="#cbd5e1" stroke-width="1"/>
+    <rect x="250" y="280" width="120" height="30" fill="#eff6ff" stroke="#cbd5e1" stroke-width="1"/>
+    <rect x="370" y="280" width="120" height="30" fill="#eff6ff" stroke="#cbd5e1" stroke-width="1"/>
+    <rect x="490" y="280" width="160" height="30" fill="#eff6ff" stroke="#cbd5e1" stroke-width="1"/>
+    <rect x="650" y="280" width="180" height="30" fill="#eff6ff" stroke="#cbd5e1" stroke-width="1"/>
+    
+    <text x="160" y="300" text-anchor="middle" font-size="11" fill="#1e293b">BLE PaWR Sync</text>
+    <text x="310" y="300" text-anchor="middle" font-size="11" fill="#1e293b">2.5 s</text>
+    <text x="430" y="300" text-anchor="middle" font-size="11" fill="#1e293b">500 µA</text>
+    <text x="570" y="300" text-anchor="middle" font-size="10" fill="#64748b">0.5×(2.5/3600)</text>
+    <text x="740" y="300" text-anchor="middle" font-size="11" font-weight="bold" fill="#1e40af">0.000347</text>
+    
+    <!-- Row 2: 切換 -->
+    <rect x="70" y="310" width="180" height="30" fill="#fffbeb" stroke="#cbd5e1" stroke-width="1"/>
+    <rect x="250" y="310" width="120" height="30" fill="#fffbeb" stroke="#cbd5e1" stroke-width="1"/>
+    <rect x="370" y="310" width="120" height="30" fill="#fffbeb" stroke="#cbd5e1" stroke-width="1"/>
+    <rect x="490" y="310" width="160" height="30" fill="#fffbeb" stroke="#cbd5e1" stroke-width="1"/>
+    <rect x="650" y="310" width="180" height="30" fill="#fffbeb" stroke="#cbd5e1" stroke-width="1"/>
+    
+    <text x="160" y="330" text-anchor="middle" font-size="11" fill="#1e293b">協定切換</text>
+    <text x="310" y="330" text-anchor="middle" font-size="11" fill="#1e293b">50 ms</text>
+    <text x="430" y="330" text-anchor="middle" font-size="11" fill="#1e293b">5 mA</text>
+    <text x="570" y="330" text-anchor="middle" font-size="10" fill="#64748b">5×(0.05/3600)</text>
+    <text x="740" y="330" text-anchor="middle" font-size="11" font-weight="bold" fill="#d97706">0.000069</text>
+    
+    <!-- Row 3: 高速接收 -->
+    <rect x="70" y="340" width="180" height="30" fill="#f0fdf4" stroke="#cbd5e1" stroke-width="1"/>
+    <rect x="250" y="340" width="120" height="30" fill="#f0fdf4" stroke="#cbd5e1" stroke-width="1"/>
+    <rect x="370" y="340" width="120" height="30" fill="#f0fdf4" stroke="#cbd5e1" stroke-width="1"/>
+    <rect x="490" y="340" width="160" height="30" fill="#f0fdf4" stroke="#cbd5e1" stroke-width="1"/>
+    <rect x="650" y="340" width="180" height="30" fill="#f0fdf4" stroke="#cbd5e1" stroke-width="1"/>
+    
+    <text x="160" y="360" text-anchor="middle" font-size="11" fill="#1e293b">高速接收 (並行解密)</text>
+    <text x="310" y="360" text-anchor="middle" font-size="11" fill="#1e293b">13 ms</text>
+    <text x="430" y="360" text-anchor="middle" font-size="11" fill="#1e293b">14 mA</text>
+    <text x="570" y="360" text-anchor="middle" font-size="10" fill="#64748b">14×(0.013/3600)</text>
+    <text x="740" y="360" text-anchor="middle" font-size="11" font-weight="bold" fill="#059669">0.000051</text>
+    
+    <!-- Row 4: Flash -->
+    <rect x="70" y="370" width="180" height="30" fill="#fff7ed" stroke="#cbd5e1" stroke-width="1"/>
+    <rect x="250" y="370" width="120" height="30" fill="#fff7ed" stroke="#cbd5e1" stroke-width="1"/>
+    <rect x="370" y="370" width="120" height="30" fill="#fff7ed" stroke="#cbd5e1" stroke-width="1"/>
+    <rect x="490" y="370" width="160" height="30" fill="#fff7ed" stroke="#cbd5e1" stroke-width="1"/>
+    <rect x="650" y="370" width="180" height="30" fill="#fff7ed" stroke="#cbd5e1" stroke-width="1"/>
+    
+    <text x="160" y="390" text-anchor="middle" font-size="11" fill="#1e293b">Flash 寫入</text>
+    <text x="310" y="390" text-anchor="middle" font-size="11" fill="#1e293b">50 ms</text>
+    <text x="430" y="390" text-anchor="middle" font-size="11" fill="#1e293b">7 mA</text>
+    <text x="570" y="390" text-anchor="middle" font-size="10" fill="#64748b">7×(0.05/3600)</text>
+    <text x="740" y="390" text-anchor="middle" font-size="11" font-weight="bold" fill="#ea580c">0.000097</text>
+    
+    <!-- Row 5: E-paper -->
+    <rect x="70" y="400" width="180" height="30" fill="#fef2f2" stroke="#cbd5e1" stroke-width="1"/>
+    <rect x="250" y="400" width="120" height="30" fill="#fef2f2" stroke="#cbd5e1" stroke-width="1"/>
+    <rect x="370" y="400" width="120" height="30" fill="#fef2f2" stroke="#cbd5e1" stroke-width="1"/>
+    <rect x="490" y="400" width="160" height="30" fill="#fef2f2" stroke="#cbd5e1" stroke-width="1"/>
+    <rect x="650" y="400" width="180" height="30" fill="#fef2f2" stroke="#cbd5e1" stroke-width="1"/>
+    
+    <text x="160" y="420" text-anchor="middle" font-size="11" fill="#1e293b">E-paper 刷新</text>
+    <text x="310" y="420" text-anchor="middle" font-size="11" fill="#1e293b">8 s</text>
+    <text x="430" y="420" text-anchor="middle" font-size="11" fill="#1e293b">1 mA</text>
+    <text x="570" y="420" text-anchor="middle" font-size="10" fill="#64748b">1×(8/3600)</text>
+    <text x="740" y="420" text-anchor="middle" font-size="11" font-weight="bold" fill="#dc2626">0.002222</text>
+    
+    <!-- 總計 -->
+    <rect x="70" y="430" width="180" height="40" fill="#1e293b" stroke="#64748b" stroke-width="2"/>
+    <rect x="250" y="430" width="120" height="40" fill="#1e293b" stroke="#64748b" stroke-width="2"/>
+    <rect x="370" y="430" width="120" height="40" fill="#1e293b" stroke="#64748b" stroke-width="2"/>
+    <rect x="490" y="430" width="160" height="40" fill="#1e293b" stroke="#64748b" stroke-width="2"/>
+    <rect x="650" y="430" width="180" height="40" fill="#1e293b" stroke="#64748b" stroke-width="2"/>
+    
+    <text x="160" y="455" text-anchor="middle" font-size="13" font-weight="bold" fill="white">總計</text>
+    <text x="310" y="455" text-anchor="middle" font-size="12" font-weight="bold" fill="white">10.56 s</text>
+    <text x="430" y="455" text-anchor="middle" font-size="12" fill="#cbd5e1">—</text>
+    <text x="570" y="455" text-anchor="middle" font-size="11" fill="#cbd5e1">加權平均</text>
+    <text x="740" y="455" text-anchor="middle" font-size="14" font-weight="bold" fill="#10b981">0.002786</text>
+  </g>
+  
+  <!-- 對比說明 -->
+  <g>
+    <rect x="50" y="540" width="800" height="50" fill="#ecfdf5" stroke="#10b981" stroke-width="2" rx="5"/>
+    <text x="450" y="565" text-anchor="middle" font-size="13" font-weight="bold" fill="#065f46">
+      ✓ 比 Phase 1 省電 93.4% (0.042 mAh → 0.002786 mAh)
+    </text>
+    <text x="450" y="583" text-anchor="middle" font-size="12" fill="#059669">
+      更新速度快 2.5 倍 (28s → 11s) | CR2032 可更新約 107,000 次
+    </text>
+  </g>
+</svg>

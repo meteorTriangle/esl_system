@@ -1,0 +1,53 @@
+<svg viewBox="0 0 900 200" xmlns="http://www.w3.org/2000/svg">
+  <!-- 背景 -->
+  <rect width="900" height="200" fill="#f8fafc"/>
+  
+  <!-- 標題 -->
+  <text x="450" y="25" text-anchor="middle" font-size="14" font-weight="bold" fill="#1e293b">
+    圖片屬性廣播封包格式 (ImageMeta - 0x10)
+  </text>
+  
+  <!-- 封包欄位 -->
+  <!-- Type -->
+  <rect x="50" y="50" width="70" height="60" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+  <text x="85" y="75" text-anchor="middle" font-size="11" font-weight="bold" fill="#1e40af">Type</text>
+  <text x="85" y="95" text-anchor="middle" font-size="10" fill="#3b82f6">1 Byte</text>
+  <text x="85" y="125" text-anchor="middle" font-size="12" font-weight="bold" fill="#1e293b">0x10</text>
+  
+  <!-- MAC -->
+  <rect x="120" y="50" width="110" height="60" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
+  <text x="175" y="75" text-anchor="middle" font-size="11" font-weight="bold" fill="#15803d">MAC</text>
+  <text x="175" y="95" text-anchor="middle" font-size="10" fill="#22c55e">6 Bytes</text>
+  <text x="175" y="125" text-anchor="middle" font-size="9" fill="#1e293b">1A:2B:3C:4D:5E:6F</text>
+  
+  <!-- Width -->
+  <rect x="230" y="50" width="90" height="60" fill="#fef3c7" stroke="#f59e0b" stroke-width="2"/>
+  <text x="275" y="75" text-anchor="middle" font-size="11" font-weight="bold" fill="#d97706">Width</text>
+  <text x="275" y="95" text-anchor="middle" font-size="10" fill="#f59e0b">2 Bytes</text>
+  <text x="275" y="125" text-anchor="middle" font-size="12" font-weight="bold" fill="#1e293b">296</text>
+  
+  <!-- Height -->
+  <rect x="320" y="50" width="90" height="60" fill="#fef3c7" stroke="#f59e0b" stroke-width="2"/>
+  <text x="365" y="75" text-anchor="middle" font-size="11" font-weight="bold" fill="#d97706">Height</text>
+  <text x="365" y="95" text-anchor="middle" font-size="10" fill="#f59e0b">2 Bytes</text>
+  <text x="365" y="125" text-anchor="middle" font-size="12" font-weight="bold" fill="#1e293b">152</text>
+  
+  <!-- ColorMode -->
+  <rect x="410" y="50" width="100" height="60" fill="#fce7f3" stroke="#ec4899" stroke-width="2"/>
+  <text x="460" y="75" text-anchor="middle" font-size="11" font-weight="bold" fill="#be185d">ColorMode</text>
+  <text x="460" y="95" text-anchor="middle" font-size="10" fill="#ec4899">1 Byte</text>
+  <text x="460" y="125" text-anchor="middle" font-size="12" font-weight="bold" fill="#1e293b">0x01</text>
+  
+  <!-- TotalBytes -->
+  <rect x="510" y="50" width="110" height="60" fill="#e0e7ff" stroke="#6366f1" stroke-width="2"/>
+  <text x="565" y="75" text-anchor="middle" font-size="11" font-weight="bold" fill="#4338ca">TotalBytes</text>
+  <text x="565" y="95" text-anchor="middle" font-size="10" fill="#6366f1">4 Bytes</text>
+  <text x="565" y="125" text-anchor="middle" font-size="12" font-weight="bold" fill="#1e293b">5624</text>
+  
+  <!-- 說明 -->
+  <g>
+    <text x="50" y="145" font-size="11" fill="#475569">ColorMode: 0x01=BW, 0x02=BWR, 0x03=BWYR</text>
+    <text x="50" y="165" font-size="11" fill="#475569">範例: 2.66" BW 面板，解析度 296×152，圖片大小 5,624 Bytes</text>
+    <text x="50" y="185" font-size="11" fill="#475569">所有多位元組欄位採用 Little-Endian 格式</text>
+  </g>
+</svg>

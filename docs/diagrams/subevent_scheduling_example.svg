@@ -1,0 +1,57 @@
+<svg viewBox="0 0 900 600" xmlns="http://www.w3.org/2000/svg">
+  <!-- 背景 -->
+  <rect width="900" height="600" fill="#f8fafc"/>
+  
+  <!-- 標題 -->
+  <text x="450" y="25" text-anchor="middle" font-size="16" font-weight="bold" fill="#1e293b">
+    Subevent 排程範例 - 推送 3 張標籤時序圖
+  </text>
+  
+  <!-- Cycle 0 -->
+  <g>
+    <rect x="30" y="50" width="840" height="80" fill="#dbeafe" stroke="#2563eb" stroke-width="2" rx="5"/>
+    <text x="50" y="75" font-size="14" font-weight="bold" fill="#1e40af">Cycle 0 (0-10s)</text>
+    <text x="70" y="95" font-size="12" fill="#3b82f6">A 階段: 調度 TAG_A, TAG_B, TAG_C</text>
+    <text x="70" y="115" font-size="12" fill="#3b82f6">B 階段: Subevent 0-15 → TAG_A 接收 16 個 Chunk (完成)</text>
+  </g>
+  
+  <!-- Cycle 1 -->
+  <g>
+    <rect x="30" y="150" width="840" height="80" fill="#dcfce7" stroke="#16a34a" stroke-width="2" rx="5"/>
+    <text x="50" y="175" font-size="14" font-weight="bold" fill="#15803d">Cycle 1 (10-20s)</text>
+    <text x="70" y="195" font-size="12" fill="#22c55e">A 階段: 調度 TAG_B</text>
+    <text x="70" y="215" font-size="12" fill="#22c55e">B 階段: Subevent 0-15 → TAG_B 接收 Chunk 0-15 (共 24 包的前 16 包)</text>
+  </g>
+  
+  <!-- Cycle 2 -->
+  <g>
+    <rect x="30" y="250" width="840" height="80" fill="#dcfce7" stroke="#16a34a" stroke-width="2" rx="5"/>
+    <text x="50" y="275" font-size="14" font-weight="bold" fill="#15803d">Cycle 2 (20-30s)</text>
+    <text x="70" y="295" font-size="12" fill="#22c55e">B 階段: Subevent 0-7 → TAG_B 接收 Chunk 16-23 (剩餘 8 包)</text>
+    <text x="70" y="315" font-size="12" fill="#22c55e">B 階段: Subevent 8 → TAG_B 觸發 Refresh (全刷新)</text>
+  </g>
+  
+  <!-- Cycle 3-10 -->
+  <g>
+    <rect x="30" y="350" width="840" height="100" fill="#fef3c7" stroke="#f59e0b" stroke-width="2" rx="5"/>
+    <text x="50" y="375" font-size="14" font-weight="bold" fill="#d97706">Cycle 3-10 (30-110s)</text>
+    <text x="70" y="395" font-size="12" fill="#f59e0b">推送 TAG_C (125 包，約需 8 個週期)</text>
+    <text x="70" y="415" font-size="12" fill="#f59e0b">• Cycle 3-9: 每週期推送 16 包 (7 × 16 = 112 包)</text>
+    <text x="70" y="435" font-size="12" fill="#f59e0b">• Cycle 10: 推送剩餘 13 包 + 觸發 Refresh</text>
+  </g>
+  
+  <!-- 總時間 -->
+  <g>
+    <rect x="30" y="470" width="840" height="50" fill="#f1f5f9" stroke="#64748b" stroke-width="2" rx="5"/>
+    <text x="450" y="500" text-anchor="middle" font-size="14" font-weight="bold" fill="#1e293b">
+      總時間: ~11 個週期 × 10 秒 = 110 秒 (推送 3 張標籤)
+    </text>
+  </g>
+  
+  <!-- 說明 -->
+  <g>
+    <text x="50" y="550" font-size="12" fill="#475569">● 每個 Subevent 最多傳送 1 個 Chunk (240 Bytes)</text>
+    <text x="50" y="570" font-size="12" fill="#475569">● 每個週期 B 階段有 16 個 Subevent (5 秒 ÷ 16 ≈ 312.5ms/個)</text>
+    <text x="50" y="590" font-size="12" fill="#475569">● 實測單張標籤更新時間約 20 秒（含 BLE 傳輸 + 電子紙刷新）</text>
+  </g>
+</svg>

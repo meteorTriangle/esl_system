@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import axios from 'axios';
 import {
   Settings, RefreshCw, Trash2, Plus, MonitorSmartphone, ShoppingCart,
-  Pencil, X, Upload, FileText, Layout, Tag, Percent, Eye, QrCode, Camera,
+  Pencil, X, Upload, FileText, Layout, Tag, Percent, Eye, QrCode, Camera, Barcode,
 } from 'lucide-react';
 import LayoutEditor from './LayoutEditor';
 
@@ -127,6 +127,16 @@ export default function App() {
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
   const scanIntervalRef = useRef(null);
+
+  // ── Barcode Scanner state ─────────────────────────────────────────────────
+  // target: null | 'new_product' | 'edit_product' | 'tag_product'
+  const [barcodeScanning, setBarcodeScanning] = useState(false);
+  const [barcodeScanTarget, setBarcodeScanTarget] = useState(null);
+  const [barcodeError, setBarcodeError] = useState('');
+  const barcodeVideoRef = useRef(null);
+  const barcodeCanvasRef = useRef(null);
+  const barcodeScanIntervalRef = useRef(null);
+  const barcodeDetectorRef = useRef(null);
   const [nGateway,  setNGateway]  = useState(emptyGateway);
   const [nLayout,   setNLayout]   = useState(emptyLayout);
   const [nModel,    setNModel]    = useState(emptyModel);
@@ -219,8 +229,95 @@ export default function App() {
     setQrScanning(false);
   };
 
+  // ── Barcode Scanner ───────────────────────────────────────────────────────
+  const startBarcodeScanning = async (target) => {
+    setBarcodeError('');
+    setBarcodeScanTarget(target);
+    setBarcodeScanning(true);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } },
+      });
+      // BarcodeDetector (Chrome/Edge/Android/iOS 16.4+)
+      const hasBarcodeDetector = 'BarcodeDetector' in window;
+      if (hasBarcodeDetector) {
+        barcodeDetectorRef.current = new window.BarcodeDetector({
+          formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'itf', 'qr_code'],
+        });
+      }
+      await new Promise(resolve => setTimeout(resolve, 100)); // wait for modal render
+      if (barcodeVideoRef.current) {
+        barcodeVideoRef.current.srcObject = stream;
+        await barcodeVideoRef.current.play();
+        barcodeScanIntervalRef.current = setInterval(async () => {
+          const video = barcodeVideoRef.current;
+          const canvas = barcodeCanvasRef.current;
+          if (!video || !canvas || video.readyState < video.HAVE_ENOUGH_DATA) return;
+          canvas.width = video.videoWidth;
+          canvas.height = video.videoHeight;
+          canvas.getContext('2d').drawImage(video, 0, 0);
+          try {
+            let result = null;
+            if (hasBarcodeDetector && barcodeDetectorRef.current) {
+              const codes = await barcodeDetectorRef.current.detect(video);
+              if (codes.length > 0) result = codes[0].rawValue;
+            } else {
+              // Fallback: jsQR for QR codes only
+              const ctx = canvas.getContext('2d');
+              const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+              const { default: jsQR } = await import('jsqr');
+              const code = jsQR(imageData.data, imageData.width, imageData.height);
+              if (code) result = code.data;
+            }
+            if (result) {
+              stopBarcodeScanning();
+              handleBarcodeResult(result, target);
+            }
+          } catch (_) {}
+        }, 200);
+      }
+    } catch (err) {
+      console.error('Barcode scan error:', err);
+      setBarcodeError('無法存取攝影機：' + err.message);
+      setBarcodeScanning(false);
+    }
+  };
+
+  const stopBarcodeScanning = () => {
+    if (barcodeScanIntervalRef.current) {
+      clearInterval(barcodeScanIntervalRef.current);
+      barcodeScanIntervalRef.current = null;
+    }
+    if (barcodeVideoRef.current?.srcObject) {
+      barcodeVideoRef.current.srcObject.getTracks().forEach(t => t.stop());
+      barcodeVideoRef.current.srcObject = null;
+    }
+    barcodeDetectorRef.current = null;
+    setBarcodeScanning(false);
+    setBarcodeScanTarget(null);
+  };
+
+  const handleBarcodeResult = (code, target) => {
+    if (target === 'new_product') {
+      setNProduct(p => ({ ...p, barcode: code }));
+    } else if (target === 'edit_product') {
+      setEditProduct(p => ({ ...p, barcode: code }));
+    } else if (target === 'tag_product') {
+      // find product by barcode
+      const found = products.find(p => p.barcode === code);
+      if (found) {
+        setNTag(t => ({ ...t, product_id: String(found.id) }));
+        setBarcodeFeedback({ code, found });
+      } else {
+        setBarcodeFeedback({ code, found: null });
+      }
+    }
+  };
+
+  const [barcodeFeedback, setBarcodeFeedback] = useState(null); // { code, found }
+
   useEffect(() => {
-    return () => stopQRScan();
+    return () => { stopQRScan(); stopBarcodeScanning(); };
   }, []);
 
   useEffect(() => {
@@ -443,7 +540,15 @@ export default function App() {
                 <div><label className="lbl">Original Price</label><input type="number" step="0.01" placeholder="0.00" value={nProduct.original_price} onChange={e => setNProduct({ ...nProduct, original_price: e.target.value })} /></div>
               </div>
               <div className="form-grid" style={{ gridTemplateColumns: '1fr 1fr', marginTop: 0 }}>
-                <div><label className="lbl">Barcode</label><input placeholder="EAN / UPC" value={nProduct.barcode} onChange={e => setNProduct({ ...nProduct, barcode: e.target.value })} /></div>
+                <div>
+                  <label className="lbl">Barcode</label>
+                  <div style={{ display: 'flex', gap: '0.4rem' }}>
+                    <input style={{ flex: 1 }} placeholder="EAN / UPC" value={nProduct.barcode} onChange={e => setNProduct({ ...nProduct, barcode: e.target.value })} />
+                    <button type="button" title="掃描條碼" className="secondary" style={{ padding: '0 0.65rem', minHeight: 44 }} onClick={() => startBarcodeScanning('new_product')}>
+                      <Barcode size={16} />
+                    </button>
+                  </div>
+                </div>
                 <div><label className="lbl">Stock Status</label>
                   <select value={nProduct.stock_status} onChange={e => setNProduct({ ...nProduct, stock_status: e.target.value })}>
                     <option value="sufficient">Sufficient</option>
@@ -456,34 +561,65 @@ export default function App() {
             </form>
           </div>
 
-          <div className="table-wrap">
-            <table>
-              <thead><tr><th>#</th><th>Name</th><th>Description</th><th>Price</th><th>Orig.</th><th>Barcode</th><th>Stock</th><th>Linked Tags</th><th>Actions</th></tr></thead>
-              <tbody>
-                {products.length === 0
-                  ? <tr className="empty-row"><td colSpan="9">No products yet.</td></tr>
-                  : products.map(p => {
-                    const linked = tags.filter(t => t.product_id === String(p.id)).length;
-                    return (
-                      <tr key={p.id}>
-                        <td className="mono">{p.id}</td>
-                        <td><strong>{p.name}</strong></td>
-                        <td style={{ color: '#6b7280', fontSize: '0.85em' }}>{p.description || '—'}</td>
-                        <td><strong>${p.price?.toFixed(2)}</strong></td>
-                        <td>{p.original_price > 0 ? `$${p.original_price.toFixed(2)}` : '—'}</td>
-                        <td className="mono">{p.barcode || '—'}</td>
-                        <td><Badge status={p.stock_status || 'sufficient'} /></td>
-                        <td>{linked}</td>
-                        <td><div className="actions">
-                          <button className="icon-btn" onClick={() => setEditProduct({ ...p, price: String(p.price), original_price: p.original_price > 0 ? String(p.original_price) : '' })}><Pencil size={13} /></button>
-                          <button className="icon-btn danger" onClick={() => deleteProduct(p.id)}><Trash2 size={13} /></button>
-                        </div></td>
-                      </tr>
-                    );
-                  })}
-              </tbody>
-            </table>
-          </div>
+          {isMobile ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+              {products.length === 0
+                ? <div style={{ textAlign: 'center', color: '#9ca3af', padding: '2rem', fontSize: '0.9rem' }}>No products yet.</div>
+                : products.map(p => {
+                  const linked = tags.filter(t => t.product_id === String(p.id)).length;
+                  return (
+                    <div key={p.id} className="card" style={{ padding: '0.75rem 1rem', margin: 0 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.4rem' }}>
+                        <div>
+                          <span style={{ fontWeight: 700, fontSize: '1rem' }}>{p.name}</span>
+                          <span style={{ marginLeft: '0.5rem', color: '#9ca3af', fontSize: '0.75rem' }}>#{p.id}</span>
+                        </div>
+                        <div className="actions" style={{ gap: '0.3rem' }}>
+                          <button className="icon-btn" onClick={() => setEditProduct({ ...p, price: String(p.price), original_price: p.original_price > 0 ? String(p.original_price) : '' })}><Pencil size={14} /></button>
+                          <button className="icon-btn danger" onClick={() => deleteProduct(p.id)}><Trash2 size={14} /></button>
+                        </div>
+                      </div>
+                      {p.description && <div style={{ color: '#6b7280', fontSize: '0.82rem', marginBottom: '0.4rem' }}>{p.description}</div>}
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem 1.2rem', fontSize: '0.83rem' }}>
+                        <span>💰 <strong>${p.price?.toFixed(2)}</strong>{p.original_price > 0 && <span style={{ color: '#9ca3af', textDecoration: 'line-through', marginLeft: 4 }}>${p.original_price.toFixed(2)}</span>}</span>
+                        {p.barcode && <span style={{ fontFamily: 'monospace' }}>🔖 {p.barcode}</span>}
+                        <span><Badge status={p.stock_status || 'sufficient'} /></span>
+                        <span style={{ color: '#6b7280' }}>🏷 {linked} tag{linked !== 1 ? 's' : ''}</span>
+                      </div>
+                    </div>
+                  );
+                })}
+            </div>
+          ) : (
+            <div className="table-wrap">
+              <table>
+                <thead><tr><th>#</th><th>Name</th><th>Description</th><th>Price</th><th>Orig.</th><th>Barcode</th><th>Stock</th><th>Linked Tags</th><th>Actions</th></tr></thead>
+                <tbody>
+                  {products.length === 0
+                    ? <tr className="empty-row"><td colSpan="9">No products yet.</td></tr>
+                    : products.map(p => {
+                      const linked = tags.filter(t => t.product_id === String(p.id)).length;
+                      return (
+                        <tr key={p.id}>
+                          <td className="mono">{p.id}</td>
+                          <td><strong>{p.name}</strong></td>
+                          <td style={{ color: '#6b7280', fontSize: '0.85em' }}>{p.description || '—'}</td>
+                          <td><strong>${p.price?.toFixed(2)}</strong></td>
+                          <td>{p.original_price > 0 ? `$${p.original_price.toFixed(2)}` : '—'}</td>
+                          <td className="mono">{p.barcode || '—'}</td>
+                          <td><Badge status={p.stock_status || 'sufficient'} /></td>
+                          <td>{linked}</td>
+                          <td><div className="actions">
+                            <button className="icon-btn" onClick={() => setEditProduct({ ...p, price: String(p.price), original_price: p.original_price > 0 ? String(p.original_price) : '' })}><Pencil size={13} /></button>
+                            <button className="icon-btn danger" onClick={() => deleteProduct(p.id)}><Trash2 size={13} /></button>
+                          </div></td>
+                        </tr>
+                      );
+                    })}
+                </tbody>
+              </table>
+            </div>
+          )}
 
           {editProduct && (
             <Modal title={`Edit Product #${editProduct.id} — ${editProduct.name}`} onClose={() => setEditProduct(null)}>
@@ -494,7 +630,14 @@ export default function App() {
                   <div style={{ flex: 1 }}><Field label="Price"><input type="number" step="0.01" value={editProduct.price} onChange={e => setEditProduct({ ...editProduct, price: e.target.value })} required /></Field></div>
                   <div style={{ flex: 1 }}><Field label="Original Price"><input type="number" step="0.01" value={editProduct.original_price} onChange={e => setEditProduct({ ...editProduct, original_price: e.target.value })} /></Field></div>
                 </div>
-                <Field label="Barcode"><input value={editProduct.barcode || ''} onChange={e => setEditProduct({ ...editProduct, barcode: e.target.value })} /></Field>
+                <Field label="Barcode">
+                  <div style={{ display: 'flex', gap: '0.4rem' }}>
+                    <input style={{ flex: 1 }} value={editProduct.barcode || ''} onChange={e => setEditProduct({ ...editProduct, barcode: e.target.value })} />
+                    <button type="button" title="掃描條碼" className="secondary" style={{ padding: '0 0.65rem', minHeight: 44 }} onClick={() => startBarcodeScanning('edit_product')}>
+                      <Barcode size={16} />
+                    </button>
+                  </div>
+                </Field>
                 <Field label="Stock Status">
                   <select value={editProduct.stock_status} onChange={e => setEditProduct({ ...editProduct, stock_status: e.target.value })}>
                     <option value="sufficient">Sufficient</option><option value="low">Low</option><option value="out_of_stock">Out of Stock</option>
@@ -587,49 +730,99 @@ export default function App() {
                     {layouts.map(l => <option key={l.id} value={l.id}>{l.name || l.id}</option>)}
                   </select>
                 </div>
-                <div><label className="lbl">Product</label>
-                  <select value={nTag.product_id} onChange={e => setNTag({ ...nTag, product_id: e.target.value })}>
-                    <option value="">No product</option>
-                    {products.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-                  </select>
+                <div>
+                  <label className="lbl">Product</label>
+                  <div style={{ display: 'flex', gap: '0.4rem' }}>
+                    <select style={{ flex: 1 }} value={nTag.product_id} onChange={e => { setNTag({ ...nTag, product_id: e.target.value }); setBarcodeFeedback(null); }}>
+                      <option value="">No product</option>
+                      {products.map(p => <option key={p.id} value={p.id}>{p.name}{p.barcode ? ` (${p.barcode})` : ''}</option>)}
+                    </select>
+                    <button type="button" title="掃描商品條碼選擇商品" className="secondary" style={{ padding: '0 0.65rem', minHeight: 44, flexShrink: 0 }} onClick={() => { setBarcodeFeedback(null); startBarcodeScanning('tag_product'); }}>
+                      <Barcode size={16} />
+                    </button>
+                  </div>
+                  {barcodeFeedback && (
+                    <div style={{ marginTop: '0.35rem', fontSize: '0.75rem', padding: '0.3rem 0.6rem', borderRadius: 5,
+                      background: barcodeFeedback.found ? '#f0fdf4' : '#fef2f2',
+                      color: barcodeFeedback.found ? '#16a34a' : '#dc2626',
+                      border: `1px solid ${barcodeFeedback.found ? '#86efac' : '#fca5a5'}` }}>
+                      {barcodeFeedback.found
+                        ? <>✓ 已選擇商品：<b>{barcodeFeedback.found.name}</b> (條碼：{barcodeFeedback.code})</>
+                        : <>✗ 找不到條碼 <b>{barcodeFeedback.code}</b> 對應的商品，請手動選擇</>}
+                    </div>
+                  )}
                 </div>
               </div>
               <button type="submit" style={{ marginTop: '0.5rem' }}><Plus size={14} />Bind Tag</button>
             </form>
           </div>
 
-          <div className="table-wrap">
-            <table>
-              <thead><tr><th>MAC</th><th>ESL Model</th><th>Layout</th><th>Product</th><th>Gateway</th><th>Battery</th><th>Sync</th><th>Last Heartbeat</th><th>Actions</th></tr></thead>
-              <tbody>
-                {tags.length === 0
-                  ? <tr className="empty-row"><td colSpan="9">No tags yet.</td></tr>
-                  : tags.map(t => {
-                    const gw = gateways.find(g => g.id === t.gateway_id);
-                    const pr = products.find(p => String(p.id) === String(t.product_id));
-                    const ly = layouts.find(l => l.id === t.template_id);
-                    return (
-                      <tr key={t.mac_address}>
-                        <td className="mono" style={{ fontWeight: 600 }}>{t.mac_address}</td>
-                        <td className="mono">{t.esl_model_id || '—'}</td>
-                        <td>{ly ? ly.name || ly.id : t.template_id || '—'}</td>
-                        <td>{pr ? pr.name : '—'}</td>
-                        <td>{gw ? gw.name : '—'}</td>
-                        <td>{t.battery_voltage ? `${t.battery_voltage}V` : '—'}</td>
-                        <td><Badge status={t.sync_status || 'pending'} /></td>
-                        <td style={{ fontSize: '0.8em', color: '#6b7280' }}>{t.last_heartbeat_at ? new Date(t.last_heartbeat_at).toLocaleString() : '—'}</td>
-                        <td><div className="actions">
-                          <button className="icon-btn" title="Edit" onClick={() => setEditTag({ ...t, product_id: t.product_id || '', esl_model: t.esl_model_id || '' })}><Pencil size={13} /></button>
-                          <button className="icon-btn" title="Preview" onClick={() => doTagPreview(t)} disabled={!t.template_id}><Eye size={13} /></button>
-                          <button className="icon-btn" title="Refresh" onClick={() => refreshTag(t.mac_address)}><RefreshCw size={13} /></button>
-                          <button className="icon-btn danger" onClick={() => deleteTag(t.mac_address)}><Trash2 size={13} /></button>
-                        </div></td>
-                      </tr>
-                    );
-                  })}
-              </tbody>
-            </table>
-          </div>
+          {isMobile ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+              {tags.length === 0
+                ? <div style={{ textAlign: 'center', color: '#9ca3af', padding: '2rem', fontSize: '0.9rem' }}>No tags yet.</div>
+                : tags.map(t => {
+                  const gw = gateways.find(g => g.id === t.gateway_id);
+                  const pr = products.find(p => String(p.id) === String(t.product_id));
+                  const ly = layouts.find(l => l.id === t.template_id);
+                  return (
+                    <div key={t.mac_address} className="card" style={{ padding: '0.75rem 1rem', margin: 0 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.35rem' }}>
+                        <span style={{ fontFamily: 'monospace', fontWeight: 700, fontSize: '0.88rem', wordBreak: 'break-all' }}>{t.mac_address}</span>
+                        <div className="actions" style={{ gap: '0.25rem', flexShrink: 0, marginLeft: '0.5rem' }}>
+                          <button className="icon-btn" title="Edit" onClick={() => setEditTag({ ...t, product_id: t.product_id || '', esl_model: t.esl_model_id || '' })}><Pencil size={14} /></button>
+                          <button className="icon-btn" title="Preview" onClick={() => doTagPreview(t)} disabled={!t.template_id}><Eye size={14} /></button>
+                          <button className="icon-btn" title="Refresh" onClick={() => refreshTag(t.mac_address)}><RefreshCw size={14} /></button>
+                          <button className="icon-btn danger" onClick={() => deleteTag(t.mac_address)}><Trash2 size={14} /></button>
+                        </div>
+                      </div>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.3rem 1rem', fontSize: '0.82rem', color: '#374151' }}>
+                        <span>📦 {pr ? pr.name : <span style={{ color: '#9ca3af' }}>No product</span>}</span>
+                        <span>📡 {gw ? gw.name : <span style={{ color: '#9ca3af' }}>No GW</span>}</span>
+                        <span>🖼 {ly ? ly.name || ly.id : <span style={{ color: '#9ca3af' }}>No layout</span>}</span>
+                        {t.esl_model_id && <span style={{ fontFamily: 'monospace', color: '#6b7280' }}>{t.esl_model_id}</span>}
+                        {t.battery_voltage && <span>🔋 {t.battery_voltage}V</span>}
+                        <span><Badge status={t.sync_status || 'pending'} /></span>
+                      </div>
+                      {t.last_heartbeat_at && <div style={{ marginTop: '0.3rem', fontSize: '0.75rem', color: '#9ca3af' }}>Last seen: {new Date(t.last_heartbeat_at).toLocaleString()}</div>}
+                    </div>
+                  );
+                })}
+            </div>
+          ) : (
+            <div className="table-wrap">
+              <table>
+                <thead><tr><th>MAC</th><th>ESL Model</th><th>Layout</th><th>Product</th><th>Gateway</th><th>Battery</th><th>Sync</th><th>Last Heartbeat</th><th>Actions</th></tr></thead>
+                <tbody>
+                  {tags.length === 0
+                    ? <tr className="empty-row"><td colSpan="9">No tags yet.</td></tr>
+                    : tags.map(t => {
+                      const gw = gateways.find(g => g.id === t.gateway_id);
+                      const pr = products.find(p => String(p.id) === String(t.product_id));
+                      const ly = layouts.find(l => l.id === t.template_id);
+                      return (
+                        <tr key={t.mac_address}>
+                          <td className="mono" style={{ fontWeight: 600 }}>{t.mac_address}</td>
+                          <td className="mono">{t.esl_model_id || '—'}</td>
+                          <td>{ly ? ly.name || ly.id : t.template_id || '—'}</td>
+                          <td>{pr ? pr.name : '—'}</td>
+                          <td>{gw ? gw.name : '—'}</td>
+                          <td>{t.battery_voltage ? `${t.battery_voltage}V` : '—'}</td>
+                          <td><Badge status={t.sync_status || 'pending'} /></td>
+                          <td style={{ fontSize: '0.8em', color: '#6b7280' }}>{t.last_heartbeat_at ? new Date(t.last_heartbeat_at).toLocaleString() : '—'}</td>
+                          <td><div className="actions">
+                            <button className="icon-btn" title="Edit" onClick={() => setEditTag({ ...t, product_id: t.product_id || '', esl_model: t.esl_model_id || '' })}><Pencil size={13} /></button>
+                            <button className="icon-btn" title="Preview" onClick={() => doTagPreview(t)} disabled={!t.template_id}><Eye size={13} /></button>
+                            <button className="icon-btn" title="Refresh" onClick={() => refreshTag(t.mac_address)}><RefreshCw size={13} /></button>
+                            <button className="icon-btn danger" onClick={() => deleteTag(t.mac_address)}><Trash2 size={13} /></button>
+                          </div></td>
+                        </tr>
+                      );
+                    })}
+                </tbody>
+              </table>
+            </div>
+          )}
 
           {editTag && (
             <Modal title={`Edit Tag — ${editTag.mac_address}`} onClose={() => setEditTag(null)}>
@@ -729,28 +922,54 @@ export default function App() {
             </form>
           </div>
 
-          <div className="table-wrap">
-            <table>
-              <thead><tr><th>ID</th><th>Name</th><th>Resolution</th><th>Panel Model</th><th>Elements</th><th>Actions</th></tr></thead>
-              <tbody>
-                {layouts.length === 0
-                  ? <tr className="empty-row"><td colSpan="6">No layouts yet.</td></tr>
-                  : layouts.map(l => (
-                    <tr key={l.id}>
-                      <td className="mono">{l.id}</td>
-                      <td>{l.name || '—'}</td>
-                      <td className="mono">{l.width} × {l.height}</td>
-                      <td>{l.panel_model || '—'}</td>
-                      <td>{l.layout_config?.length ?? 0}</td>
-                      <td><div className="actions">
-                        <button className="icon-btn" title="Visual Editor" onClick={() => setDesignLayout(l)}><Pencil size={13} /></button>
-                        <button className="icon-btn danger" onClick={() => deleteLayout(l.id)}><Trash2 size={13} /></button>
-                      </div></td>
-                    </tr>
-                  ))}
-              </tbody>
-            </table>
-          </div>
+          {isMobile ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+              {layouts.length === 0
+                ? <div style={{ textAlign: 'center', color: '#9ca3af', padding: '2rem', fontSize: '0.9rem' }}>No layouts yet.</div>
+                : layouts.map(l => (
+                  <div key={l.id} className="card" style={{ padding: '0.75rem 1rem', margin: 0 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <div>
+                        <span style={{ fontWeight: 700 }}>{l.name || l.id}</span>
+                        {l.name && <span style={{ color: '#9ca3af', marginLeft: 6, fontSize: '0.75rem', fontFamily: 'monospace' }}>#{l.id}</span>}
+                      </div>
+                      <div className="actions" style={{ gap: '0.3rem' }}>
+                        <button className="icon-btn" title="Visual Editor" onClick={() => setDesignLayout(l)}><Pencil size={14} /></button>
+                        <button className="icon-btn danger" onClick={() => deleteLayout(l.id)}><Trash2 size={14} /></button>
+                      </div>
+                    </div>
+                    <div style={{ marginTop: '0.35rem', display: 'flex', flexWrap: 'wrap', gap: '0.3rem 1rem', fontSize: '0.82rem', color: '#6b7280' }}>
+                      <span style={{ fontFamily: 'monospace' }}>📐 {l.width} × {l.height}</span>
+                      {l.panel_model && <span>🖥 {l.panel_model}</span>}
+                      <span>🧩 {l.layout_config?.length ?? 0} element{(l.layout_config?.length ?? 0) !== 1 ? 's' : ''}</span>
+                    </div>
+                  </div>
+                ))}
+            </div>
+          ) : (
+            <div className="table-wrap">
+              <table>
+                <thead><tr><th>ID</th><th>Name</th><th>Resolution</th><th>Panel Model</th><th>Elements</th><th>Actions</th></tr></thead>
+                <tbody>
+                  {layouts.length === 0
+                    ? <tr className="empty-row"><td colSpan="6">No layouts yet.</td></tr>
+                    : layouts.map(l => (
+                      <tr key={l.id}>
+                        <td className="mono">{l.id}</td>
+                        <td>{l.name || '—'}</td>
+                        <td className="mono">{l.width} × {l.height}</td>
+                        <td>{l.panel_model || '—'}</td>
+                        <td>{l.layout_config?.length ?? 0}</td>
+                        <td><div className="actions">
+                          <button className="icon-btn" title="Visual Editor" onClick={() => setDesignLayout(l)}><Pencil size={13} /></button>
+                          <button className="icon-btn danger" onClick={() => deleteLayout(l.id)}><Trash2 size={13} /></button>
+                        </div></td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+            </div>
+          )}
 
           {designLayout && (
             <Modal title={`Layout Editor — ${designLayout.name || designLayout.id}`} onClose={() => setDesignLayout(null)} wide>
@@ -787,28 +1006,54 @@ export default function App() {
             </form>
           </div>
 
-          <div className="table-wrap">
-            <table>
-              <thead><tr><th>ID</th><th>Name</th><th>Resolution</th><th>Color Mode</th><th>Panel Size</th><th>Actions</th></tr></thead>
-              <tbody>
-                {eslModels.length === 0
-                  ? <tr className="empty-row"><td colSpan="6">No ESL models yet.</td></tr>
-                  : eslModels.map(m => (
-                    <tr key={m.id}>
-                      <td className="mono">{m.id}</td>
-                      <td>{m.name}</td>
-                      <td className="mono">{m.width} × {m.height}</td>
-                      <td><Badge status={m.color_mode} /></td>
-                      <td>{m.panel_size}"</td>
-                      <td><div className="actions">
-                        <button className="icon-btn" onClick={() => setEditModel({ ...m, width: String(m.width), height: String(m.height) })}><Pencil size={13} /></button>
-                        <button className="icon-btn danger" onClick={() => deleteModel(m.id)}><Trash2 size={13} /></button>
-                      </div></td>
-                    </tr>
-                  ))}
-              </tbody>
-            </table>
-          </div>
+          {isMobile ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+              {eslModels.length === 0
+                ? <div style={{ textAlign: 'center', color: '#9ca3af', padding: '2rem', fontSize: '0.9rem' }}>No ESL models yet.</div>
+                : eslModels.map(m => (
+                  <div key={m.id} className="card" style={{ padding: '0.75rem 1rem', margin: 0 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <div>
+                        <span style={{ fontWeight: 700 }}>{m.name}</span>
+                        <span style={{ color: '#9ca3af', marginLeft: 6, fontSize: '0.75rem', fontFamily: 'monospace' }}>{m.id}</span>
+                      </div>
+                      <div className="actions" style={{ gap: '0.3rem' }}>
+                        <button className="icon-btn" onClick={() => setEditModel({ ...m, width: String(m.width), height: String(m.height) })}><Pencil size={14} /></button>
+                        <button className="icon-btn danger" onClick={() => deleteModel(m.id)}><Trash2 size={14} /></button>
+                      </div>
+                    </div>
+                    <div style={{ marginTop: '0.35rem', display: 'flex', flexWrap: 'wrap', gap: '0.3rem 1rem', fontSize: '0.82rem', color: '#6b7280' }}>
+                      <span style={{ fontFamily: 'monospace' }}>📐 {m.width} × {m.height}</span>
+                      <span><Badge status={m.color_mode} /></span>
+                      {m.panel_size && <span>📏 {m.panel_size}"</span>}
+                    </div>
+                  </div>
+                ))}
+            </div>
+          ) : (
+            <div className="table-wrap">
+              <table>
+                <thead><tr><th>ID</th><th>Name</th><th>Resolution</th><th>Color Mode</th><th>Panel Size</th><th>Actions</th></tr></thead>
+                <tbody>
+                  {eslModels.length === 0
+                    ? <tr className="empty-row"><td colSpan="6">No ESL models yet.</td></tr>
+                    : eslModels.map(m => (
+                      <tr key={m.id}>
+                        <td className="mono">{m.id}</td>
+                        <td>{m.name}</td>
+                        <td className="mono">{m.width} × {m.height}</td>
+                        <td><Badge status={m.color_mode} /></td>
+                        <td>{m.panel_size}"</td>
+                        <td><div className="actions">
+                          <button className="icon-btn" onClick={() => setEditModel({ ...m, width: String(m.width), height: String(m.height) })}><Pencil size={13} /></button>
+                          <button className="icon-btn danger" onClick={() => deleteModel(m.id)}><Trash2 size={13} /></button>
+                        </div></td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+            </div>
+          )}
 
           {editModel && (
             <Modal title={`Edit ESL Model — ${editModel.id}`} onClose={() => setEditModel(null)}>
@@ -1047,6 +1292,103 @@ export default function App() {
                 <Camera size={20} style={{ verticalAlign: 'middle', marginRight: 8 }} />
                 將 QR Code 對準綠色框內進行掃描
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Barcode Scanner Modal ─────────────────────────────────────────── */}
+      {barcodeScanning && (
+        <div className="modal-overlay" onClick={stopBarcodeScanning}>
+          <div
+            onClick={e => e.stopPropagation()}
+            style={{
+              background: '#000',
+              borderRadius: 12,
+              overflow: 'hidden',
+              width: '100%',
+              maxWidth: 520,
+              position: 'relative',
+              display: 'flex',
+              flexDirection: 'column',
+            }}
+          >
+            {/* Close button */}
+            <button
+              onClick={stopBarcodeScanning}
+              style={{
+                position: 'absolute', top: 12, right: 12, zIndex: 10,
+                background: 'rgba(0,0,0,0.7)', color: '#fff', border: 'none',
+                borderRadius: 8, width: 40, height: 40, display: 'flex',
+                alignItems: 'center', justifyContent: 'center', cursor: 'pointer',
+                backdropFilter: 'blur(4px)',
+              }}
+            >
+              <X size={20} />
+            </button>
+
+            {/* Title */}
+            <div style={{ padding: '14px 16px 10px', background: 'rgba(0,0,0,0.8)', color: '#fff', display: 'flex', alignItems: 'center', gap: 8, fontSize: '0.9rem', fontWeight: 600 }}>
+              <Barcode size={18} style={{ color: '#f59e0b' }} />
+              {barcodeScanTarget === 'tag_product' ? '掃描商品條碼以選擇商品' : '掃描商品條碼'}
+            </div>
+
+            {/* Video area */}
+            <div style={{ position: 'relative', background: '#111', display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 280 }}>
+              <video
+                ref={barcodeVideoRef}
+                style={{ width: '100%', maxHeight: '60vh', display: 'block', objectFit: 'cover' }}
+                playsInline
+                autoPlay
+                muted
+              />
+              <canvas ref={barcodeCanvasRef} style={{ display: 'none' }} />
+
+              {/* Barcode scan frame — horizontal rectangle */}
+              <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>
+                <div style={{ position: 'relative', width: '80%', height: 90 }}>
+                  {/* dark mask */}
+                  <div style={{ position: 'fixed', inset: 0, boxShadow: '0 0 0 9999px rgba(0,0,0,0.55)', pointerEvents: 'none' }} />
+                  {/* corners */}
+                  {[['top','left'],['top','right'],['bottom','left'],['bottom','right']].map(([v,h]) => (
+                    <div key={v+h} style={{
+                      position: 'absolute', [v]: -3, [h]: -3,
+                      width: 28, height: 28,
+                      borderTop: v === 'top' ? '4px solid #f59e0b' : 'none',
+                      borderBottom: v === 'bottom' ? '4px solid #f59e0b' : 'none',
+                      borderLeft: h === 'left' ? '4px solid #f59e0b' : 'none',
+                      borderRight: h === 'right' ? '4px solid #f59e0b' : 'none',
+                      borderRadius: v === 'top' && h === 'left' ? '6px 0 0 0' : v === 'top' && h === 'right' ? '0 6px 0 0' : v === 'bottom' && h === 'left' ? '0 0 0 6px' : '0 0 6px 0',
+                    }} />
+                  ))}
+                  {/* scan line */}
+                  <div style={{
+                    position: 'absolute', top: 0, left: 0, right: 0, height: 2,
+                    background: 'linear-gradient(90deg, transparent, #f59e0b, transparent)',
+                    animation: 'scan 1.5s ease-in-out infinite',
+                    boxShadow: '0 0 8px rgba(245,158,11,0.9)',
+                  }} />
+                </div>
+              </div>
+            </div>
+
+            {/* Error */}
+            {barcodeError && (
+              <div style={{ background: '#fef2f2', color: '#dc2626', padding: '10px 16px', fontSize: '0.82rem' }}>
+                ⚠ {barcodeError}
+              </div>
+            )}
+
+            {/* Hint */}
+            <div style={{
+              padding: '10px 16px', background: 'rgba(0,0,0,0.85)', color: '#d1d5db',
+              fontSize: '0.8rem', textAlign: 'center',
+            }}>
+              <span style={{ color: '#f59e0b', fontWeight: 600 }}>EAN-13 · EAN-8 · UPC-A · Code-128</span> 等格式
+              <br />
+              <span style={{ fontSize: '0.73rem', opacity: 0.7 }}>
+                {('BarcodeDetector' in window) ? '✓ 使用系統原生條碼偵測' : '⚠ 瀏覽器不支援原生條碼偵測，僅支援 QR Code'}
+              </span>
             </div>
           </div>
         </div>

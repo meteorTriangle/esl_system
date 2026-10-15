@@ -459,13 +459,13 @@ type LayoutBaseElement struct {
 
 type LayoutTextElement struct {
     LayoutBaseElement
-    Color     string `json:"color"`
-    Font      string `json:"font"`
-    FontSize  int    `json:"font_size"`
-    FontColor string `json:"font_color"`
-    Bold      bool   `json:"bold"`
-    Italic    bool   `json:"italic"`
-    Underline bool   `json:"underline"`
+    Font          string `json:"font"`
+    FontSize      int    `json:"font_size"`
+    FontColor     string `json:"font_color"`
+    Bold          bool   `json:"bold"`
+    Italic        bool   `json:"italic"`
+    Underline     bool   `json:"underline"`
+    DecimalPlaces *int   `json:"decimal_places,omitempty"` // nil=原始字串; 0=整數; 2=兩位小數
 }
 
 type LayoutImageElement struct {
@@ -1093,18 +1093,18 @@ CRC-16/CCITT-FALSE: poly=0x1021, init=0xFFFF
     {
       "type": "text",
       "function_id": "product_price",
-      "preview_value": "¥99.99",
+      "preview_value": "99.99",
       "x": 10, "y": 60,
       "width": 276, "height": 40,
       "font": "NotoSansTC-VariableFont_wght.ttf",
       "font_size": 36,
-      "color": "#FF0000",
       "font_color": "#FF0000",
       "background_color": "#FFFFFF",
-      "alignment": "left",
+      "alignment": "right",
       "bold": true,
       "italic": false,
-      "underline": false
+      "underline": false,
+      "decimal_places": 2
     }
   ]
 }

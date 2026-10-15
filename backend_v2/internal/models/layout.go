@@ -45,12 +45,15 @@ func (e LayoutBaseElement) GetSize() (int, int)     { return e.Width, e.Height }
 
 type LayoutTextElement struct {
 	LayoutBaseElement
-	Font      string `json:"font"`       // 字體檔名，例如 "NotoSansTC-VariableFont_wght.ttf"
-	FontSize  int    `json:"font_size"`  // pt 大小
-	FontColor string `json:"font_color"` // "#000000"
-	Bold      bool   `json:"bold"`
-	Italic    bool   `json:"italic"`
-	Underline bool   `json:"underline"`
+        Font          string `json:"font"`            // 字體檔名，例如 "NotoSansTC-VariableFont_wght.ttf"
+        FontSize      int    `json:"font_size"`       // pt 大小
+        FontColor     string `json:"font_color"`      // "#000000"
+        Bold          bool   `json:"bold"`
+        Italic        bool   `json:"italic"`
+        Underline     bool   `json:"underline"`
+        // DecimalPlaces formats numeric values before rendering.
+        // nil = pass-through (raw string); 0 = integer; 2 = two decimal places.
+        DecimalPlaces *int `json:"decimal_places,omitempty"`
 }
 
 // ─── Image ────────────────────────────────────────────────────────────────────

@@ -1,0 +1,154 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 700">
+  <defs>
+    <style>
+      .title { font: bold 20px sans-serif; fill: #1a1a1a; }
+      .subtitle { font: bold 14px sans-serif; fill: #333; }
+      .label { font: 12px sans-serif; fill: #333; }
+      .small-label { font: 11px sans-serif; fill: #666; }
+      .code { font: 11px monospace; fill: #0066cc; }
+      .box { fill: #f0f8ff; stroke: #4682b4; stroke-width: 2; }
+      .key-box { fill: #e8f5e9; stroke: #4caf50; stroke-width: 2; }
+      .old-key-box { fill: #fff3e0; stroke: #ff9800; stroke-width: 2; }
+      .timeline { stroke: #666; stroke-width: 2; }
+      .arrow { stroke: #333; stroke-width: 2; fill: none; marker-end: url(#arrowhead); }
+      .dashed { stroke-dasharray: 5,5; }
+    </style>
+    <marker id="arrowhead" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <polygon points="0 0, 10 3, 0 6" fill="#333" />
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="500" y="30" text-anchor="middle" class="title">時間相關密鑰派生機制（TKDF）</text>
+  
+  <!-- Part 1: Key Derivation Process -->
+  <text x="50" y="70" class="subtitle">1. 密鑰派生流程（HKDF-SHA256）</text>
+  
+  <!-- Master Key -->
+  <rect x="50" y="90" width="200" height="60" class="box"/>
+  <text x="150" y="115" text-anchor="middle" class="label">Master Key</text>
+  <text x="150" y="135" text-anchor="middle" class="small-label">(ECDH Session Key)</text>
+  
+  <!-- Arrow to HKDF -->
+  <path d="M 250 120 L 320 120" class="arrow"/>
+  
+  <!-- HKDF Process -->
+  <rect x="320" y="85" width="280" height="70" class="box"/>
+  <text x="460" y="107" text-anchor="middle" class="label">HKDF-SHA256</text>
+  <text x="360" y="125" class="code">IKM = Master_Key</text>
+  <text x="360" y="142" class="code">Salt = Time_Slot || Context</text>
+  
+  <!-- Arrow to Derived Key -->
+  <path d="M 600 120 L 670 120" class="arrow"/>
+  
+  <!-- Derived Key -->
+  <rect x="670" y="90" width="200" height="60" class="key-box"/>
+  <text x="770" y="115" text-anchor="middle" class="label">Derived Key</text>
+  <text x="770" y="135" text-anchor="middle" class="small-label">(時隙專用密鑰)</text>
+  
+  <!-- Part 2: Time Slots -->
+  <text x="50" y="200" class="subtitle">2. 時間時隙劃分（每小時輪換）</text>
+  
+  <!-- Timeline -->
+  <line x1="50" y1="250" x2="900" y2="250" class="timeline"/>
+  
+  <!-- Time markers -->
+  <g>
+    <line x1="150" y1="240" x2="150" y2="260" stroke="#666" stroke-width="2"/>
+    <text x="150" y="280" text-anchor="middle" class="small-label">00:00</text>
+    <text x="150" y="295" text-anchor="middle" class="small-label">Slot 0</text>
+  </g>
+  
+  <g>
+    <line x1="350" y1="240" x2="350" y2="260" stroke="#666" stroke-width="2"/>
+    <text x="350" y="280" text-anchor="middle" class="small-label">01:00</text>
+    <text x="350" y="295" text-anchor="middle" class="small-label">Slot 1</text>
+  </g>
+  
+  <g>
+    <line x1="550" y1="240" x2="550" y2="260" stroke="#666" stroke-width="2"/>
+    <text x="550" y="280" text-anchor="middle" class="small-label">02:00</text>
+    <text x="550" y="295" text-anchor="middle" class="small-label">Slot 2</text>
+  </g>
+  
+  <g>
+    <line x1="750" y1="240" x2="750" y2="260" stroke="#666" stroke-width="2"/>
+    <text x="750" y="280" text-anchor="middle" class="small-label">03:00</text>
+    <text x="750" y="295" text-anchor="middle" class="small-label">Slot 3</text>
+  </g>
+  
+  <!-- Current time indicator -->
+  <g>
+    <line x1="450" y1="230" x2="450" y2="320" stroke="#e53935" stroke-width="3"/>
+    <text x="450" y="215" text-anchor="middle" class="label" fill="#e53935">現在時刻 01:30</text>
+  </g>
+  
+  <!-- Part 3: Dual-Key Cache -->
+  <text x="50" y="360" class="subtitle">3. 雙密鑰並存機制（±1小時容錯）</text>
+  
+  <!-- Tag Cache -->
+  <rect x="50" y="380" width="400" height="180" rx="5" fill="none" stroke="#666" stroke-width="2"/>
+  <text x="250" y="405" text-anchor="middle" class="label">標籤密鑰快取（RAM）</text>
+  
+  <!-- Current Slot Key -->
+  <rect x="80" y="420" width="340" height="60" class="key-box"/>
+  <text x="100" y="440" class="label">✓ Current_Key (Slot 1)</text>
+  <text x="110" y="460" class="code">HKDF(Master, Slot=1, "CMD") = 0x3A7F...</text>
+  <text x="110" y="475" class="small-label">用於接收和發送（01:00 ~ 01:59）</text>
+  
+  <!-- Previous Slot Key -->
+  <rect x="80" y="490" width="340" height="60" class="old-key-box"/>
+  <text x="100" y="510" class="label">⚠ Previous_Key (Slot 0)</text>
+  <text x="110" y="530" class="code">HKDF(Master, Slot=0, "CMD") = 0x8B2C...</text>
+  <text x="110" y="545" class="small-label">僅用於接收（時鐘容錯，02:00後刪除）</text>
+  
+  <!-- Part 4: Validation Flow -->
+  <text x="500" y="360" class="subtitle">4. 封包驗證流程</text>
+  
+  <!-- Validation Steps -->
+  <g>
+    <!-- Step 1 -->
+    <rect x="500" y="380" width="380" height="50" class="box"/>
+    <text x="510" y="400" class="label">步驟 1：提取 Timestamp</text>
+    <text x="520" y="418" class="code">if |Timestamp - RTC_Now| > 30s → 拒絕</text>
+    
+    <!-- Step 2 -->
+    <rect x="500" y="440" width="380" height="65" class="box"/>
+    <text x="510" y="460" class="label">步驟 2：計算封包時隙</text>
+    <text x="520" y="478" class="code">Packet_Slot = ⌊Timestamp / 3600⌋</text>
+    <text x="520" y="495" class="code">選擇 Current_Key 或 Previous_Key</text>
+    
+    <!-- Step 3 -->
+    <rect x="500" y="515" width="380" height="45" class="box"/>
+    <text x="510" y="535" class="label">步驟 3：AES-GCM 解密驗證</text>
+    <text x="520" y="550" class="code">驗證 MAC_Tag，確保完整性</text>
+  </g>
+  
+  <!-- Part 5: Security Benefits -->
+  <text x="50" y="600" class="subtitle">5. 安全性增強</text>
+  
+  <g>
+    <!-- Benefit 1 -->
+    <rect x="50" y="615" width="280" height="35" fill="#e8f5e9" stroke="#4caf50" stroke-width="1"/>
+    <text x="60" y="635" class="label">✓ 向前保密性（Forward Secrecy）</text>
+    
+    <!-- Benefit 2 -->
+    <rect x="50" y="655" width="280" height="35" fill="#e8f5e9" stroke="#4caf50" stroke-width="1"/>
+    <text x="60" y="675" class="label">✓ 自動密鑰輪換（無需重新協商）</text>
+    
+    <!-- Benefit 3 -->
+    <rect x="350" y="615" width="280" height="35" fill="#e8f5e9" stroke="#4caf50" stroke-width="1"/>
+    <text x="360" y="635" class="label">✓ 時間戳防重放（±30秒窗口）</text>
+    
+    <!-- Benefit 4 -->
+    <rect x="350" y="655" width="280" height="35" fill="#e8f5e9" stroke="#4caf50" stroke-width="1"/>
+    <text x="360" y="675" class="label">✓ 上下文隔離（CMD/IMG 獨立密鑰）</text>
+  </g>
+  
+  <!-- Performance Note -->
+  <rect x="650" y="615" width="230" height="75" fill="#fff3e0" stroke="#ff9800" stroke-width="1"/>
+  <text x="660" y="635" class="label">⚡ 性能開銷</text>
+  <text x="670" y="655" class="small-label">派生時間：~2 ms</text>
+  <text x="670" y="670" class="small-label">功耗：0.0000056 mAh</text>
+  <text x="670" y="685" class="small-label">快取命中：0 延遲</text>
+</svg>
